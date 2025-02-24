@@ -8,9 +8,16 @@ const protectedRoutes = require('./api/protectedRoute'); // Import protected rou
 
 const app = express();
 
+// CORS configuration to allow the Vercel frontend domain
+const corsOptions = {
+  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Replace with your frontend URL on Vercel
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+};
+
+app.use(cors(corsOptions)); // Apply CORS middleware with the options
+
 // Middleware
 app.use(express.json());
-app.use(cors());
 
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, {
@@ -26,8 +33,5 @@ app.use('/api/auth', authRoutes);
 // Use protected routes
 app.use('/api', protectedRoutes);
 
-// Server listening
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+// Serverless Vercel - No need for a specific port as Vercel handles it
+module.exports = app; // Export for Vercel serverless
