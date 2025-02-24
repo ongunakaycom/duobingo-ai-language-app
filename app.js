@@ -10,11 +10,12 @@ const app = express();
 
 // CORS configuration to allow the Vercel frontend domain
 const corsOptions = {
-  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Replace with your frontend URL on Vercel
+  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 };
+app.use(cors(corsOptions));
 
-app.use(cors(corsOptions)); // Apply CORS middleware with the options
 
 // Middleware
 app.use(express.json());
