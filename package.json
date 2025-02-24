@@ -1,5 +1,29 @@
 {
   "dependencies": {
-    "dotenv": "^16.4.7"
-  }
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongodb": "^6.13.1",
+    "mongoose": "^8.10.1",
+    "sequelize": "^6.37.5",
+    "serverless-http": "^3.2.0"
+  },
+  "name": "duolingo-vue-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ongunakaycom/duolingo-vue-backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ongunakaycom/duolingo-vue-backend/issues"
+  },
+  "homepage": "https://github.com/ongunakaycom/duolingo-vue-backend#readme"
 }
