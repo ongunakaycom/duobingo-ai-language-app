@@ -1,7 +1,7 @@
 {
   "version": 2,
   "functions": {
-    "index.js": {
+    "api/index.js": {
       "memory": 128,
       "maxDuration": 10
     }
@@ -9,15 +9,15 @@
   "routes": [
     {
       "src": "/api/auth/signup",
-      "dest": "/index.js"
+      "dest": "/api/index.js"
     },
     {
       "src": "/api/protectedRoute",
-      "dest": "/index.js"
+      "dest": "/api/index.js"
     },
     {
       "src": "/api/(.*)",
-      "dest": "/index.js"
+      "dest": "/api/index.js"
     }
   ]
 }
