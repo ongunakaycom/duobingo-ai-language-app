@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../../models/User'); // Ensure the correct path to your User model
+const User = require('../../models/User');  // Ensure the correct path to your User model
 
 const router = express.Router();
 
