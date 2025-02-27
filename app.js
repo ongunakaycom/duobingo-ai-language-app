@@ -3,7 +3,6 @@ require('dotenv').config(); // Load environment variables
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors'); // To allow cross-origin requests
-
 const authRoutes = require('./api/auth'); // Import auth routes
 const protectedRoutes = require('./api/protectedRoute'); // Import protected routes
 
@@ -11,14 +10,11 @@ const app = express();
 
 // CORS configuration to allow the Vercel frontend domain
 const corsOptions = {
-  origin: [
-    'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Old frontend domain
-    'https://duolingo-vue-backend-av3fxr32t-ongun-akays-projects.vercel.app' // New backend URL (if this is relevant for your backend)
-  ], 
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  preflightContinue: false,
-  optionsSuccessStatus: 204,
+  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Frontend URL
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],  // Allow necessary HTTP methods
+  allowedHeaders: ['Content-Type', 'Authorization'],  // Allow necessary headers
+  preflightContinue: false,  // Let CORS handle the OPTIONS response itself
+  optionsSuccessStatus: 204, // Status code for successful OPTIONS response
 };
 
 // Apply CORS globally
@@ -32,8 +28,8 @@ mongoose.connect(process.env.MONGO_URI, {
   .then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.log('MongoDB connection error: ', err));
 
-// Use authentication routes (updated to match /api/signup)
-app.use('/api', authRoutes);  // /api/signup will be handled by this
+// Use authentication routes
+app.use('/api/auth', authRoutes);
 
 // Use protected routes
 app.use('/api', protectedRoutes);
