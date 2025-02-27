@@ -22,14 +22,19 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // MongoDB connection
-mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
-  .then(() => {
-    console.log('MongoDB connected successfully');
-  })
-  .catch(err => {
-    console.error('MongoDB connection error: ', err); // More detailed error log
-    process.exit(1); // Stop if DB connection fails
-  });
+mongoose.connect(process.env.MONGO_URI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+  serverSelectionTimeoutMS: 30000,  // Wait 30 seconds before throwing a connection timeout
+  socketTimeoutMS: 45000,          // Set socket timeout to 45 seconds
+})
+.then(() => {
+  console.log('MongoDB connected successfully');
+})
+.catch(err => {
+  console.error('MongoDB connection error: ', err);
+  process.exit(1); // Stop if DB connection fails
+});
 
 // Use the authentication routes (signup)
 app.use('/api/auth', authRoutes);
