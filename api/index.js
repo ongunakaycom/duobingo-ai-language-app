@@ -1,7 +1,7 @@
 const express = require('express');
 const app = express();
 const authRoutes = require('./api/auth');  // Assuming the routes are in `api/auth`
-const protectedRoutes = require('./api/protectedRoute'); // Assuming protected routes are in `api/protectedRoute`
+const protectedRoutes = require('./protectedRoute'); // Assuming protected routes are in `api/protectedRoute`
 
 app.use(express.json());  // To parse incoming JSON requests
 
