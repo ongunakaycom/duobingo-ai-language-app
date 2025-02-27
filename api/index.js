@@ -1,11 +1,13 @@
 const express = require('express');
+const authRoutes = require('./auth');  // Import the auth routes
+const protectedRoutes = require('./protectedRoute'); // Import protected routes
+
 const app = express();
-const authRoutes = require('./api/auth');  // Assuming the routes are in `api/auth`
-const protectedRoutes = require('./protectedRoute'); // Assuming protected routes are in `api/protectedRoute`
 
-app.use(express.json());  // To parse incoming JSON requests
+// Middleware
+app.use(express.json());
 
-// Use routes
+// API routes
 app.use('/api/auth', authRoutes);
 app.use('/api', protectedRoutes);
 
