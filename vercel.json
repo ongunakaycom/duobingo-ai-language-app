@@ -1,9 +1,23 @@
 {
   "version": 2,
-  "builds": [
-    { "src": "index.js", "use": "@vercel/node" }
-  ],
+  "functions": {
+    "index.js": {
+      "memory": 128,
+      "maxDuration": 10
+    }
+  },
   "routes": [
-    { "src": "/api/(.*)", "dest": "/index.js" }
+    {
+      "src": "/api/auth/signup",
+      "dest": "/index.js"
+    },
+    {
+      "src": "/api/protectedRoute",
+      "dest": "/index.js"
+    },
+    {
+      "src": "/api/(.*)",
+      "dest": "/index.js"
+    }
   ]
 }
