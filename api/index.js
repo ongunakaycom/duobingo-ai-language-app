@@ -1,5 +1,5 @@
 const express = require('express');
-const authRoutes = require('./auth');  // Import the auth routes
+const authRoutes = require('./auth/auth');  // Correct import path
 const protectedRoutes = require('./protectedRoute'); // Import protected routes
 
 const app = express();
