@@ -20,6 +20,9 @@ const corsOptions = {
 // Apply CORS globally
 app.use(cors(corsOptions));
 
+// Middleware
+app.use(express.json());
+
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
