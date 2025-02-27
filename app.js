@@ -1,3 +1,4 @@
+// app.js
 require('dotenv').config(); // Load environment variables 
 const express = require('express');
 const mongoose = require('mongoose');
@@ -28,13 +29,13 @@ mongoose.connect(process.env.MONGO_URI, {
   .then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.log('MongoDB connection error: ', err));
 
-// Use authentication routes
-app.use('/api/auth', authRoutes);
+// Use authentication routes (updated to match /api/signup)
+app.use('/api', authRoutes);  // /api/signup will be handled by this
 
 // Use protected routes
 app.use('/api', protectedRoutes);
 
-// Explicitly handle OPTIONS requests to avoid CORS preflight issues (No need to repeat)
+// Explicitly handle OPTIONS requests to avoid CORS preflight issues
 app.options('*', cors(corsOptions));  // This explicitly allows preflight requests
 
 // Export the app for serverless deployment
