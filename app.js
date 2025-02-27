@@ -41,5 +41,11 @@ app.use('/api/auth', authRoutes);
 
 // Other routes, if any, can be added here
 
+// Start the server
+const port = process.env.PORT || 5000; // Default to port 5000 if PORT is not set in .env
+app.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+});
+
 // Export app
 module.exports = app;
