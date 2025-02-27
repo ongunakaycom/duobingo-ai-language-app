@@ -20,7 +20,7 @@ const corsOptions = {
 // Apply CORS globally
 app.use(cors(corsOptions));
 
-// Middleware
+// Middleware to parse JSON requests
 app.use(express.json());
 
 // MongoDB connection
@@ -37,5 +37,8 @@ app.use('/api/auth', authRoutes);
 // Use protected routes
 app.use('/api', protectedRoutes);
 
-// Serverless Vercel - No need for a specific port as Vercel handles it
-module.exports = app; // Export for Vercel serverless
+// Handle preflight OPTIONS requests (CORS)
+app.options('*', cors(corsOptions)); // Explicitly handle OPTIONS requests if necessary
+
+// Export the app (for serverless deployment with Vercel)
+module.exports = app;  // Don't forget to export the app for serverless deployment
