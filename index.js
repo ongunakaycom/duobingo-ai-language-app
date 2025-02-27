@@ -1,4 +1,3 @@
-// index.js
 const app = require('./app'); // Import the Express app
 const serverless = require('serverless-http'); // Import serverless-http to wrap the app
 
