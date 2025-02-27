@@ -23,8 +23,13 @@ app.use(cors(corsOptions));
 
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
-  .then(() => console.log('MongoDB connected successfully'))
-  .catch(err => console.log('MongoDB connection error: ', err));
+  .then(() => {
+    console.log('MongoDB connected successfully');
+  })
+  .catch(err => {
+    console.error('MongoDB connection error: ', err); // More detailed error log
+    process.exit(1); // Stop if DB connection fails
+  });
 
 // Use the authentication routes (signup)
 app.use('/api/auth', authRoutes);
