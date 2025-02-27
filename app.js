@@ -1,10 +1,13 @@
 const express = require("express");
+const cors = require("cors");
 const app = express();
-const authRouter = require("./api/auth/signup"); // Import the signup route
 
-app.use(express.json()); // Enable parsing of JSON requests
+// Middlewares
+app.use(cors());
+app.use(express.json());
 
-// Use the auth routes under `/api/auth/` endpoint
-app.use("/api/auth", authRouter);
+// Routes
+app.use("/api/auth", require("./api/auth"));
 
+// Export the app for use in other files
 module.exports = app;

@@ -28,5 +28,8 @@
   "bugs": {
     "url": "https://github.com/ongunakaycom/duolingo-vue-backend/issues"
   },
-  "homepage": "https://github.com/ongunakaycom/duolingo-vue-backend#readme"
+  "homepage": "https://github.com/ongunakaycom/duolingo-vue-backend#readme",
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
 }
