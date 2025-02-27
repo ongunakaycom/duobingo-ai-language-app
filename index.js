@@ -1,5 +1,5 @@
-const app = require('./app');
-const serverless = require('serverless-http');
+const app = require('./app'); // Import your Express app
+const serverless = require('serverless-http'); // Import serverless-http
 
-// Export the handler function for serverless deployment on Vercel
+// Export the serverless handler as the default export
 module.exports.handler = serverless(app);
