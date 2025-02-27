@@ -1,5 +1,6 @@
+// api/protectedRoute.js
 const express = require('express');
-const authMiddleware = require('../middleware/authMiddleware');
+const authMiddleware = require('../middleware/authMiddleware'); // Ensure this is the correct path
 
 const router = express.Router();
 
