@@ -1,3 +1,2 @@
 const app = require('./app');
-
-module.exports = app; // ✅ This is the correct setup for Vercel
+module.exports = app; // ✅ Correct export for Vercel
