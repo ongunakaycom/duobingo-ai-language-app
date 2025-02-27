@@ -12,7 +12,7 @@ app.use(express.json()); // This line is important to parse JSON request body
 const corsOptions = {
   origin: process.env.NODE_ENV === 'production' 
     ? 'https://duolingo-is-a-duolingo-inspired-web-application.vercel.app'
-    : 'http://localhost:3000', // Add local frontend URL for development
+    : 'http://localhost:3000', // Add local frontend URL for development.
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   preflightContinue: false,
