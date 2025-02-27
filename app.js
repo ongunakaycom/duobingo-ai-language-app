@@ -1,10 +1,13 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const authRoutes = require('./api/auth');
+const authRoutes = require('./api/auth/auth'); // Corrected path for auth routes
 const protectedRoutes = require('./api/protectedRoute'); // Protected routes
 
 const app = express();
+
+// Middleware for parsing JSON bodies
+app.use(express.json());
 
 // CORS configuration
 const corsOptions = {
