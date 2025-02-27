@@ -1,4 +1,4 @@
-require('dotenv').config(); // Load environment variables
+require('dotenv').config(); // Load environment variables 
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors'); // To allow cross-origin requests
@@ -20,9 +20,6 @@ const corsOptions = {
 // Apply CORS globally
 app.use(cors(corsOptions));
 
-// Explicitly handle OPTIONS requests to avoid CORS preflight issues
-app.options('*', cors(corsOptions));  // This explicitly allows preflight requests
-
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
@@ -37,8 +34,8 @@ app.use('/api/auth', authRoutes);
 // Use protected routes
 app.use('/api', protectedRoutes);
 
-// Explicitly handle OPTIONS requests to avoid CORS preflight issues
+// Explicitly handle OPTIONS requests to avoid CORS preflight issues (No need to repeat)
 app.options('*', cors(corsOptions));  // This explicitly allows preflight requests
 
 // Export the app for serverless deployment
-module.exports = app; 
+module.exports = app;
