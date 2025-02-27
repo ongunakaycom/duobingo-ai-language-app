@@ -1,12 +1,14 @@
+// api/auth.js
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const router = express.Router();
 
-// POST /api/auth/signup
+// Sign up route
 router.post('/signup', async (req, res) => {
   const { email, password } = req.body;
+
   try {
     // Check if the email already exists
     const userExists = await User.findOne({ email });
