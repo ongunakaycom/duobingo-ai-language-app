@@ -1,5 +1,3 @@
-// index.js
-const serverless = require('serverless-http');
-const app = require('./app');  // Your express app
+const app = require('./app');
 
-module.exports.handler = serverless(app);  // This line wraps your express app for serverless deployment
+module.exports = app; // Export the app directly for Vercel
