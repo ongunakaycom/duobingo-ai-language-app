@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const authRoutes = require('./api/auth'); // Path to your auth routes file
+const authRoutes = require('./api/auth/auth');  // Correct import path
 
 const app = express();
 
