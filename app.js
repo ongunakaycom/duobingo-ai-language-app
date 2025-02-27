@@ -37,8 +37,8 @@ app.use('/api/auth', authRoutes);
 // Use protected routes
 app.use('/api', protectedRoutes);
 
-// Handle preflight OPTIONS requests (CORS)
-app.options('*', cors(corsOptions)); // Explicitly handle OPTIONS requests if necessary
+// Explicitly handle OPTIONS requests to avoid CORS preflight issues
+app.options('*', cors(corsOptions));  // This explicitly allows preflight requests
 
-// Export the app (for serverless deployment with Vercel)
-module.exports = app;  // Don't forget to export the app for serverless deployment
+// Export the app for serverless deployment
+module.exports = app; 
