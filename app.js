@@ -9,12 +9,15 @@ const app = express();
 
 // CORS configuration
 const corsOptions = {
-  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Frontend URL
+  origin: process.env.NODE_ENV === 'production' 
+    ? 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app'
+    : 'http://localhost:3000', // Add local frontend URL for development
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   preflightContinue: false,
   optionsSuccessStatus: 204,
 };
+
 
 app.use(cors(corsOptions));
 
