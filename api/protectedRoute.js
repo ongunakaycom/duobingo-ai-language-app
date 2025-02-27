@@ -1,6 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const User = require('../../models/User'); // Your User model
+const User = require('../models/User');  // Correct the relative path
+
 
 const router = express.Router();
 
