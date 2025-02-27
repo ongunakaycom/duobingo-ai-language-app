@@ -10,15 +10,15 @@ const app = express();
 
 // CORS configuration to allow the Vercel frontend domain
 const corsOptions = {
-  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Frontend URL
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],  // Allow OPTIONS method for preflight
+  allowedHeaders: ['Content-Type', 'Authorization'],  // Allow necessary headers
+  preflightContinue: false,  // Let CORS handle the OPTIONS response itself
+  optionsSuccessStatus: 204, // Status code for successful OPTIONS response
 };
+
+// Apply CORS globally
 app.use(cors(corsOptions));
-
-
-// Middleware
-app.use(express.json());
 
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, {
