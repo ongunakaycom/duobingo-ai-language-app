@@ -1,13 +1,33 @@
-const express = require("express");
-const cors = require("cors");
+// app.js
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors'); // To allow cross-origin requests
+const authRoutes = require('./api/auth');
+const protectedRoutes = require('./api/protectedRoute'); // Protected routes
+
 const app = express();
 
-// Middlewares
-app.use(cors());
-app.use(express.json());
+// CORS configuration
+const corsOptions = {
+  origin: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Frontend URL
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  preflightContinue: false,
+  optionsSuccessStatus: 204,
+};
 
-// Routes
-app.use("/api/auth", require("./api/auth"));
+app.use(cors(corsOptions));
 
-// Export the app for use in other files
+// MongoDB connection
+mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
+  .then(() => console.log('MongoDB connected successfully'))
+  .catch(err => console.log('MongoDB connection error: ', err));
+
+// Use the authentication and protected routes
+app.use('/api/auth', authRoutes); // Authentication routes (signup, login, etc.)
+app.use('/api', protectedRoutes); // Protected routes (e.g., /profile)
+
+// Allow preflight CORS requests
+app.options('*', cors(corsOptions));
+
 module.exports = app;
