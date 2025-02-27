@@ -1,5 +1,9 @@
-const app = require('./app'); // Import your Express app
-const serverless = require('serverless-http'); // Import serverless-http
+const express = require('express');
+const app = express();
+const port = 3000;
 
-// Export the serverless handler as the default export
-module.exports.handler = serverless(app);
+app.get('/', (req, res) => {
+  res.send('Hello World');
+});
+
+module.exports = app;
