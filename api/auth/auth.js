@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../../models/User'); // Assuming you have a User model
+const User = require('../../models/User'); // Ensure the correct path to your User model
 
 const router = express.Router();
 
@@ -38,7 +38,5 @@ router.post('/signup', async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 });
-
-// You can add other authentication routes (login, etc.) here
 
 module.exports = router;
