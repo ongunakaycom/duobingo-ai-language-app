@@ -1,18 +1,17 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const authRoutes = require('./api/auth/auth'); // Corrected path for auth routes
-const protectedRoutes = require('./api/protectedRoute'); // Protected routes
+const authRoutes = require('./api/auth'); // Path to your auth routes file
 
 const app = express();
 
-// Middleware for parsing JSON bodies
-app.use(express.json());
+// Middleware to parse incoming request bodies
+app.use(express.json()); // This line is important to parse JSON request body
 
 // CORS configuration
 const corsOptions = {
   origin: process.env.NODE_ENV === 'production' 
-    ? 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app'
+    ? 'https://duolingo-is-a-duolingo-inspired-web-application.vercel.app'
     : 'http://localhost:3000', // Add local frontend URL for development
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -27,11 +26,10 @@ mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopol
   .then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.log('MongoDB connection error: ', err));
 
-// Use the authentication and protected routes
-app.use('/api/auth', authRoutes); // Authentication routes (signup, login, etc.)
-app.use('/api', protectedRoutes); // Protected routes (e.g., /profile)
+// Use the authentication routes (signup)
+app.use('/api/auth', authRoutes);
 
-// Allow preflight CORS requests
-app.options('*', cors(corsOptions));
+// Other routes, if any, can be added here
 
-module.exports = app; // Export app
+// Export app
+module.exports = app;
