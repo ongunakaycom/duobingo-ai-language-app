@@ -1,7 +1,20 @@
+// app.js
+
 require('dotenv').config();  // Load environment variables 
 
 const express = require('express');
 const { MongoClient, ServerApiVersion } = require('mongodb');
+const cors = require('cors'); 
+
+const corsOptions = {
+  origin: '*',  // Allow all origins, or replace with specific domains
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true, // Allow credentials (cookies)
+};
+
+// Apply CORS middleware globally
+app.use(cors(corsOptions));
 
 const app = express();
 
