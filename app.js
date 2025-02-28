@@ -1,51 +1,35 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const authRoutes = require('./api/auth/auth');  // Correct import path
+require('dotenv').config();  // Load environment variables
 
-const app = express();
+const { MongoClient, ServerApiVersion } = require('mongodb');
 
-// Middleware to parse incoming request bodies
-app.use(express.json()); // This line is important to parse JSON request body
+const MONGO_USER = process.env.MONGO_USER;
+const MONGO_PASSWORD = process.env.MONGO_PASSWORD;
+const MONGO_URI = `mongodb+srv://${MONGO_USER}:${MONGO_PASSWORD}@cluster0.mvefe.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
-// CORS configuration
-const corsOptions = {
-  origin: process.env.NODE_ENV === 'production' 
-    ? 'https://duolingo-is-a-duolingo-inspired-web-application.vercel.app'
-    : 'http://localhost:3000', // Add local frontend URL for development.
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  preflightContinue: false,
-  optionsSuccessStatus: 204,
-};
-
-app.use(cors(corsOptions));
-
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-  serverSelectionTimeoutMS: 30000,  // Wait 30 seconds before throwing a connection timeout
-  socketTimeoutMS: 45000,          // Set socket timeout to 45 seconds
-})
-.then(() => {
-  console.log('MongoDB connected successfully');
-})
-.catch(err => {
-  console.error('MongoDB connection error: ', err);
-  process.exit(1); // Stop if DB connection fails
+const client = new MongoClient(MONGO_URI, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  },
+  connectTimeoutMS: 30000,  // 30 seconds timeout
+  socketTimeoutMS: 45000,   // 45 seconds socket timeout
 });
 
-// Use the authentication routes (signup)
-app.use('/api/auth', authRoutes);
+async function run() {
+  try {
+    await client.connect(); // Connect to MongoDB
+    console.log("✅ Connected to MongoDB successfully");
 
-// Other routes, if any, can be added here
+    // Check if the connection works
+    const db = client.db("admin"); 
+    await db.command({ ping: 1 }); 
+    console.log("✅ Ping successful - Connection is active");
 
-// Start the server
-const port = process.env.PORT || 5000; // Default to port 5000 if PORT is not set in .env
-app.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
-});
+  } catch (err) {
+    console.error("❌ MongoDB Connection Error:", err);
+    process.exit(1);
+  }
+}
 
-// Export app
-module.exports = app;
+run();
