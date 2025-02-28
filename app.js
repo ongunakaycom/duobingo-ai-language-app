@@ -1,11 +1,14 @@
-require('dotenv').config();
+require('dotenv').config();  // Load environment variables
 
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-const MONGO_USER = process.env.MONGO_USER;
-const MONGO_PASSWORD = process.env.MONGO_PASSWORD;
+// Retrieve the full MongoDB URI from the .env file
+const MONGO_URI = process.env.MONGO_URI;
 
-const MONGO_URI = `mongodb+srv://${MONGO_USER}:${MONGO_PASSWORD}@cluster0.mvefe.mongodb.net/sample_mflix?retryWrites=true&w=majority&appName=Cluster0`;
+if (!MONGO_URI) {
+  console.error("❌ Missing MongoDB URI in environment variables");
+  process.exit(1);  // Exit if the Mongo URI is missing
+}
 
 const client = new MongoClient(MONGO_URI, {
   serverApi: {
@@ -13,8 +16,8 @@ const client = new MongoClient(MONGO_URI, {
     strict: true,
     deprecationErrors: true,
   },
-  connectTimeoutMS: 30000,
-  socketTimeoutMS: 45000,
+  connectTimeoutMS: 30000,  // 30 seconds timeout
+  socketTimeoutMS: 45000,   // 45 seconds socket timeout
 });
 
 async function run() {
@@ -22,11 +25,14 @@ async function run() {
     await client.connect(); // Connect to MongoDB
     console.log("✅ Connected to MongoDB successfully");
 
+    // Check if the connection works
     const db = client.db("sample_mflix");
     await db.command({ ping: 1 });
     console.log("✅ Ping successful - Connection is active");
   } catch (err) {
+    // Handle MongoDB connection error
     console.error("❌ MongoDB Connection Error:", err);
+    process.exit(1);  // Exit on connection failure
   }
 }
 
