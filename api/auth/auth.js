@@ -1,42 +1,45 @@
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const User = require('../../models/User');
+require('dotenv').config();
+const { MongoClient, ServerApiVersion } = require('mongodb');
 
-const router = express.Router();
-
-// Sign up route
-router.post('/signup', async (req, res) => {
-  const { email, password } = req.body;
-
-  // Check if email or password is missing
-  if (!email || !password) {
-    return res.status(400).json({ message: 'Email and password are required.' });
-  }
-
-  try {
-    // Check if the user already exists
-    const userExists = await User.findOne({ email });
-    if (userExists) {
-      return res.status(400).json({ message: 'Email already in use' });
-    }
-    
-    // Hash password before saving the user
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create new user
-    const newUser = new User({ email, password: hashedPassword });
-    await newUser.save();
-
-    // Create JWT token
-    const token = jwt.sign({ userId: newUser._id }, process.env.JWT_SECRET_KEY, { expiresIn: '1h' });
-
-    // Send response with token and success message
-    res.status(201).json({ token, message: 'Account created successfully!' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
-  }
+const client = new MongoClient(process.env.MONGO_URI, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  },
+  connectTimeoutMS: 30000,  // 30 seconds timeout
+  socketTimeoutMS: 45000,   // 45 seconds socket timeout
 });
 
-module.exports = router;
+module.exports = async (req, res) => {
+  try {
+    if (req.method !== "POST") {
+      return res.status(405).json({ message: "Method not allowed" });
+    }
+
+    await client.connect(); 
+    const db = client.db("duolingo-vue-backend");
+    const users = db.collection("users");
+
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+
+    // Check if user already exists
+    const existingUser = await users.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ error: "User already exists" });
+    }
+
+    // Insert new user
+    const newUser = { email, password };
+    await users.insertOne(newUser);
+
+    res.status(201).json({ message: "User created successfully", user: newUser });
+
+  } catch (error) {
+    console.error("❌ MongoDB Error:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+};
