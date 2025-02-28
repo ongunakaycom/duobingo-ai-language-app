@@ -1,11 +1,9 @@
-// proxy.js
-
 const fetch = require('node-fetch');
 
 export default async (req, res) => {
   try {
     // Set CORS headers for all requests
-    res.setHeader('Access-Control-Allow-Origin', '*'); // Allow all origins
+    res.setHeader('Access-Control-Allow-Origin', '*'); // Allow all origins (consider restricting to specific origins in production)
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
     res.setHeader('Access-Control-Allow-Credentials', 'true'); // Allow credentials (cookies)
@@ -15,9 +13,11 @@ export default async (req, res) => {
       return res.status(200).end(); // Respond with 200 OK to OPTIONS request
     }
 
-    // Forward the request to the actual backend API
-    const backendUrl = `https://duolingo-vue-backend.vercel.app${req.url}`;
+    // Prepare the URL to forward the request to
+    const backendUrl = `https://duolingo-vue-backend.vercel.app${req.url}`;  // Make sure the backend URL is correct
+    console.log('Forwarding request to:', backendUrl);
 
+    // Send the request to the backend API
     const response = await fetch(backendUrl, {
       method: req.method,
       headers: {
@@ -28,7 +28,15 @@ export default async (req, res) => {
       body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body) : undefined,
     });
 
-    const data = await response.json();
+    // Handle non-JSON responses (e.g., images, plain text, etc.)
+    let data = {};
+    try {
+      data = await response.json(); // Parse JSON if available
+    } catch (err) {
+      data = await response.text(); // Otherwise, just return the response text
+    }
+
+    // Return the response from the backend to the client
     res.status(response.status).json(data);
   } catch (error) {
     console.error('❌ Proxy Error:', error);
