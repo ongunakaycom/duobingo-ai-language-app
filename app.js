@@ -2,7 +2,7 @@ require('dotenv').config(); // Ensure .env is loaded
 
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-const MONGO_URI = `mongodb+srv://ongunakay:MongoDB1234@cluster0.mvefe.mongodb.net/sample_mflix?retryWrites=true&w=majority&appName=Cluster0`;
+const MONGO_URI = ``;
 
 const client = new MongoClient(MONGO_URI, {
   serverApi: {
