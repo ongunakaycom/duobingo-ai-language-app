@@ -1,8 +1,11 @@
-require('dotenv').config(); // Ensure .env is loaded
+require('dotenv').config();
 
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-const MONGO_URI = ``;
+const MONGO_USER = process.env.MONGO_USER;
+const MONGO_PASSWORD = process.env.MONGO_PASSWORD;
+
+const MONGO_URI = `mongodb+srv://${MONGO_USER}:${MONGO_PASSWORD}@cluster0.mvefe.mongodb.net/sample_mflix?retryWrites=true&w=majority&appName=Cluster0`;
 
 const client = new MongoClient(MONGO_URI, {
   serverApi: {
@@ -10,8 +13,8 @@ const client = new MongoClient(MONGO_URI, {
     strict: true,
     deprecationErrors: true,
   },
-  connectTimeoutMS: 30000,  // 30 seconds timeout
-  socketTimeoutMS: 45000,   // 45 seconds socket timeout
+  connectTimeoutMS: 30000,
+  socketTimeoutMS: 45000,
 });
 
 async function run() {
@@ -19,13 +22,11 @@ async function run() {
     await client.connect(); // Connect to MongoDB
     console.log("✅ Connected to MongoDB successfully");
 
-    // Check if the connection works
     const db = client.db("sample_mflix");
     await db.command({ ping: 1 });
     console.log("✅ Ping successful - Connection is active");
   } catch (err) {
     console.error("❌ MongoDB Connection Error:", err);
-    process.exit(1);  // Exit on connection failure
   }
 }
 
