@@ -3,13 +3,7 @@
   "functions": {
     "api/index.js": {
       "memory": 128,
-      "maxDuration": 30,
-      "headers": {
-        "Access-Control-Allow-Origin": "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app",
-        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "Access-Control-Allow-Credentials": "true"
-      }
+      "maxDuration": 30
     }
   },
   "routes": [
