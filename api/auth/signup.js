@@ -1,43 +1,33 @@
-require('dotenv').config();
-const { MongoClient, ServerApiVersion } = require('mongodb');
-
-const client = new MongoClient(process.env.MONGO_URI, {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: true,
-    deprecationErrors: true,
-  },
-  connectTimeoutMS: 30000,
-  socketTimeoutMS: 45000,
-});
+const connectDB = require("../../database"); // Import database connection
 
 module.exports = async (req, res) => {
-  try {
-    if (req.method !== "POST") {
-      return res.status(405).json({ message: "Method Not Allowed" });
-    }
+  if (req.method !== "POST") {
+    return res.status(405).json({ message: "Method not allowed" });
+  }
 
-    await client.connect();
-    const db = client.db("duolingo-vue-backend");
-    const users = db.collection("users");
+  try {
+    const db = await connectDB();
+    const users = db.collection("users"); // Change "users" to your actual collection name if needed
 
     const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
+    // Check if user already exists
     const existingUser = await users.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ error: "User already exists" });
     }
 
+    // Insert new user
     const newUser = { email, password };
     await users.insertOne(newUser);
 
-    return res.status(201).json({ message: "User created", user: newUser });
+    res.status(201).json({ message: "User created successfully", user: newUser });
 
   } catch (error) {
-    console.error("❌ Signup Error:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
+    console.error("❌ MongoDB Error:", error);
+    res.status(500).json({ error: "Internal Server Error" });
   }
 };
