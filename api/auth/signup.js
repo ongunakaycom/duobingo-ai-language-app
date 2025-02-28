@@ -10,10 +10,10 @@ module.exports = async (req, res) => {
   const origin = req.headers.origin;
   if (allowedOrigins.includes(origin)) {
     // If the origin matches one of the allowed origins, set CORS headers
-    res.setHeader('Access-Control-Allow-Origin', origin); // Dynamically set the allowed origin
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS'); // Allowed methods
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); // Allowed headers
-    res.setHeader('Access-Control-Allow-Credentials', 'true'); // Allow cookies and credentials
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');    
   }
 
   // Handle preflight (OPTIONS) request
