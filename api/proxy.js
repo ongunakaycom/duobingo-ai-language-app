@@ -14,7 +14,7 @@ export default async (req, res) => {
     }
 
     // Prepare the URL to forward the request to
-    const backendUrl = `https://duolingo-clone-server.vercel.app${req.url}`;  // Make sure the backend URL is correct
+    const backendUrl = `https://duolingo-clone-server.vercel.app${req.url.replace('/api/proxy', '')}`;
     console.log('Forwarding request to:', backendUrl);
 
     // Send the request to the backend API
