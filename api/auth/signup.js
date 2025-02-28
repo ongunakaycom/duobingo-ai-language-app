@@ -1,3 +1,5 @@
+  // signup.js
+
 const connectDB = require("../../database"); // Import database connection
 
 module.exports = async (req, res) => {
