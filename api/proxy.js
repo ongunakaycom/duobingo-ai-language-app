@@ -14,7 +14,7 @@ export default async (req, res) => {
     }
 
     // Prepare the URL to forward the request to
-    const backendUrl = `https://duolingo-vue-backend.vercel.app${req.url}`;  // Make sure the backend URL is correct
+    const backendUrl = `https://duolingo-clone-server.vercel.app${req.url}`;  // Make sure the backend URL is correct
     console.log('Forwarding request to:', backendUrl);
 
     // Send the request to the backend API
@@ -31,9 +31,9 @@ export default async (req, res) => {
     // Handle non-JSON responses (e.g., images, plain text, etc.)
     let data = {};
     try {
-      data = await response.json(); // Parse JSON if available
+      data = await response.json(); // Try to parse JSON if available
     } catch (err) {
-      data = await response.text(); // Otherwise, just return the response text
+      data = await response.text(); // If not JSON, return the response as text
     }
 
     // Return the response from the backend to the client
