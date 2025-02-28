@@ -1,32 +1,40 @@
-// api/proxy.js
 const fetch = require('node-fetch');
 
 export default async (req, res) => {
   try {
-    // Proxy sunucusunun üzerinden backend API'ye yönlendirilmesi gereken URL
+    // Construct the backend API URL from the incoming request's URL
     const backendUrl = `https://duolingo-vue-backend.vercel.app${req.url}`;
 
-    // API'ye yönlendirme işlemi
+    // Handle OPTIONS requests separately (for preflight CORS checks)
+    if (req.method === 'OPTIONS') {
+      // Respond to preflight CORS request with the necessary headers
+      res.setHeader('Access-Control-Allow-Origin', '*'); // Allow requests from all domains (can be restricted to specific domain)
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE'); // Allow specific HTTP methods
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); // Allow specific headers
+      return res.status(200).end(); // Send a successful response for OPTIONS request
+    }
+
+    // Forward the request to the backend API
     const response = await fetch(backendUrl, {
-      method: req.method, // HTTP metodu (GET, POST, PUT, DELETE)
+      method: req.method, // Use the same HTTP method (GET, POST, PUT, DELETE)
       headers: {
-        'Content-Type': 'application/json',
-        ...req.headers, // Frontend'den gelen header'lar
+        'Content-Type': 'application/json', // Specify content type as JSON
+        ...req.headers, // Include any headers from the incoming request (like Authorization)
       },
-      body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body) : undefined, // POST/PUT için body gönderimi
+      // For POST and PUT requests, send the body data
+      body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body) : undefined,
     });
 
-    const data = await response.json();
+    const data = await response.json(); // Parse the response body to JSON
 
-    // CORS başlıkları ekleme (örneğin, tüm domainlere izin veriyoruz, sadece frontend domainiyle değiştirebilirsiniz)
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    // Forward the CORS headers and the backend response to the client
+    res.setHeader('Access-Control-Allow-Origin', '*'); // Allow all domains (can be restricted)
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE'); // Allow the specified methods
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); // Allow the necessary headers
 
-    // Backend API'den gelen yanıtı frontend'e iletme
-    res.status(response.status).json(data);
+    res.status(response.status).json(data); // Send the backend response to the frontend
   } catch (error) {
-    console.error('Error:', error);
-    res.status(500).json({ error: 'Backend API error' });
+    console.error('Error:', error); // Log any errors
+    res.status(500).json({ error: 'Backend API error' }); // Send an error response
   }
 };
