@@ -6,8 +6,8 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const db = await connectDB();
-    const users = db.collection("users"); // Change "users" to your actual collection name if needed
+    const db = await connectDB(); // Connect to MongoDB
+    const users = db.collection("users"); // Collection name
 
     const { email, password } = req.body;
     if (!email || !password) {
@@ -25,7 +25,6 @@ module.exports = async (req, res) => {
     await users.insertOne(newUser);
 
     res.status(201).json({ message: "User created successfully", user: newUser });
-
   } catch (error) {
     console.error("❌ MongoDB Error:", error);
     res.status(500).json({ error: "Internal Server Error" });
