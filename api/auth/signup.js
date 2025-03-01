@@ -1,9 +1,26 @@
-  // signup.js
-
 const connectDB = require("../../database"); // Import database connection
 
 module.exports = async (req, res) => {
-  // Only allow POST method for signup
+  // Allowed origins (frontend and backend)
+  const allowedOrigins = [
+    'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app', // Frontend domain
+    'https://duolingo-vue-backend.vercel.app', // Backend domain (if you want to allow requests from the backend itself)
+  ];
+
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    // If the origin matches one of the allowed origins, set CORS headers
+    res.setHeader('Access-Control-Allow-Origin', origin); // Dynamically set the allowed origin
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS'); // Allowed methods
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); // Allowed headers
+    res.setHeader('Access-Control-Allow-Credentials', 'true'); // Allow cookies and credentials
+  }
+
+  // Handle preflight (OPTIONS) request
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ message: "Method not allowed" });
   }
