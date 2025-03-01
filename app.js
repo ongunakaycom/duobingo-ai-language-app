@@ -1,47 +1,23 @@
-require('dotenv').config();  // Load environment variables 
+require('dotenv').config();  // Load environment variables
 
-const express = require('express');
-const cors = require('cors');
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-const app = express();
+// Retrieve the full MongoDB URI from the .env file
+const MONGO_URI = process.env.MONGO_URI;
 
-// Configuration object
-const config = {
-  mongoUri: process.env.MONGO_URI,
-  connectTimeoutMS: 30000,  // 30 seconds timeout
-  socketTimeoutMS: 45000,   // 45 seconds socket timeout
-  frontendDomain: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app',
-  backendDomain: 'https://duolingo-vue-backend.vercel.app',
-};
-
-// CORS Configuration
-const corsOptions = {
-  origin: [config.frontendDomain, config.backendDomain], // Allow both frontend and backend
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true, // Allow cookies/auth headers if needed
-};
-
-// Apply CORS middleware
-app.use(cors(corsOptions));
-
-// Middleware for JSON parsing
-app.use(express.json());
-
-if (!config.mongoUri) {
+if (!MONGO_URI) {
   console.error("❌ Missing MongoDB URI in environment variables");
   process.exit(1);  // Exit if the Mongo URI is missing
 }
 
-const client = new MongoClient(config.mongoUri, {
+const client = new MongoClient(MONGO_URI, {
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
   },
-  connectTimeoutMS: config.connectTimeoutMS,
-  socketTimeoutMS: config.socketTimeoutMS,
+  connectTimeoutMS: 30000,  // 30 seconds timeout
+  socketTimeoutMS: 45000,   // 45 seconds socket timeout
 });
 
 async function run() {
@@ -54,20 +30,10 @@ async function run() {
     await db.command({ ping: 1 });
     console.log("✅ Ping successful - Connection is active");
   } catch (err) {
+    // Handle MongoDB connection error
     console.error("❌ MongoDB Connection Error:", err);
-    process.exit(1);
+    process.exit(1);  // Exit on connection failure
   }
 }
 
 run();
-
-// Example route to check if server is running
-app.get('/', (req, res) => {
-  res.send('✅ Backend is running and CORS is configured!');
-});
-
-// Start the Express server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`✅ Server is running on port ${PORT}`);
-});
