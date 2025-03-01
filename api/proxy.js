@@ -13,8 +13,8 @@ export default async (req, res) => {
       return res.status(200).end(); // Respond with 200 OK to OPTIONS request
     }
 
-    // Prepare the URL to forward the request to
-    const backendUrl = `https://duolingo-clone-server.vercel.app${req.url.replace('/api/proxy', '')}`;
+    // Prepare the URL to forward the request to (Updated URL)
+    const backendUrl = `https://duobingo-is-a-duolingo-inspired-web-application.vercel.app${req.url.replace('/api/proxy', '')}`;
     console.log('Forwarding request to:', backendUrl);
 
     // Send the request to the backend API
