@@ -17,14 +17,11 @@ const config = {
 
 // CORS Configuration
 const corsOptions = {
-  origin: [config.frontendDomain, config.backendDomain],  // Add allowed origins
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],  // Make sure 'OPTIONS' is included
-  allowedHeaders: ['Content-Type', 'Authorization'],  // Include required headers
-  credentials: true, // Ensure credentials (cookies) are allowed if needed
+  origin: [config.frontendDomain, config.backendDomain], // Allow both frontend and backend
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true, // Allow cookies/auth headers if needed
 };
-
-app.use(cors(corsOptions));
-
 
 // Apply CORS middleware
 app.use(cors(corsOptions));
