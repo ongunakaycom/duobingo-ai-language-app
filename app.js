@@ -1,20 +1,8 @@
-// app.js
-
 require('dotenv').config();  // Load environment variables 
 
 const express = require('express');
+const cors = require('cors');
 const { MongoClient, ServerApiVersion } = require('mongodb');
-const cors = require('cors'); 
-
-const corsOptions = {
-  origin: '*',  // Allow all origins, or replace with specific domains
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true, // Allow credentials (cookies)
-};
-
-// Apply CORS middleware globally
-app.use(cors(corsOptions));
 
 const app = express();
 
@@ -23,7 +11,23 @@ const config = {
   mongoUri: process.env.MONGO_URI,
   connectTimeoutMS: 30000,  // 30 seconds timeout
   socketTimeoutMS: 45000,   // 45 seconds socket timeout
+  frontendDomain: 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app',
+  backendDomain: 'https://duolingo-vue-backend.vercel.app',
 };
+
+// CORS Configuration
+const corsOptions = {
+  origin: [config.frontendDomain, config.backendDomain],  // Add allowed origins
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],  // Make sure 'OPTIONS' is included
+  allowedHeaders: ['Content-Type', 'Authorization'],  // Include required headers
+  credentials: true, // Ensure credentials (cookies) are allowed if needed
+};
+
+app.use(cors(corsOptions));
+
+
+// Apply CORS middleware
+app.use(cors(corsOptions));
 
 // Middleware for JSON parsing
 app.use(express.json());
@@ -62,7 +66,7 @@ run();
 
 // Example route to check if server is running
 app.get('/', (req, res) => {
-  res.send('✅ Backend is running!');
+  res.send('✅ Backend is running and CORS is configured!');
 });
 
 // Start the Express server
