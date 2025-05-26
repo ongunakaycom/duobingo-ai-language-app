@@ -16,6 +16,10 @@
     "api/protectedRoute.js": {
       "memory": 128,
       "maxDuration": 30
+    },
+    "api/testConnection.js": {
+      "memory": 128,
+      "maxDuration": 30
     }
   },
   "routes": [
@@ -34,6 +38,10 @@
     {
       "src": "/api/index",
       "dest": "/api/index.js"
+    },
+    {
+      "src": "/api/testConnection",
+      "dest": "/api/testConnection.js"
     }
   ]
 }
