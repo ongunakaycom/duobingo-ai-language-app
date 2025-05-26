@@ -1,8 +1,17 @@
-// /api/_utils/cors.js
 module.exports = function allowCors(fn) {
   return async (req, res) => {
-    res.setHeader("Access-Control-Allow-Credentials", true);
-    res.setHeader("Access-Control-Allow-Origin", "*"); // or specific domain
+    const allowedOrigins = [
+      "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app",
+      "http://localhost:3000"
+    ];
+
+    const origin = req.headers.origin;
+
+    if (allowedOrigins.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+    }
+
+    res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,PATCH,DELETE,POST,PUT");
     res.setHeader(
       "Access-Control-Allow-Headers",
