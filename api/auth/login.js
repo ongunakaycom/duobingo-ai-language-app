@@ -1,7 +1,7 @@
 const connectDB = require("../database");
 const jwt = require("jsonwebtoken");
 const User = require("../../models/User");
-const allowCors = require("../../api/auth/cors");
+const allowCors = require("../../api/_utils/cors");
 
 const handler = async (req, res) => {
   console.log("📥 Incoming login request:", req.method);
