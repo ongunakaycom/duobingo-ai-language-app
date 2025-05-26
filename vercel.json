@@ -4,6 +4,22 @@
     "api/index.js": {
       "memory": 128,
       "maxDuration": 30
+    },
+    "api/auth/signup.js": {
+      "memory": 128,
+      "maxDuration": 30
+    },
+    "api/auth/login.js": {
+      "memory": 128,
+      "maxDuration": 30
+    },
+    "api/protectedRoute.js": {
+      "memory": 128,
+      "maxDuration": 30
+    },
+    "api/admin/hashPasswords.js": {
+      "memory": 128,
+      "maxDuration": 30
     }
   },
   "routes": [
@@ -18,6 +34,10 @@
     {
       "src": "/api/protectedRoute",
       "dest": "/api/protectedRoute.js"
+    },
+    {
+      "src": "/api/admin/hashPasswords",
+      "dest": "/api/admin/hashPasswords.js"
     },
     {
       "src": "/api/index",
