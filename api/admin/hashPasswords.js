@@ -18,7 +18,7 @@ mongoose.connect(process.env.MONGO_URI, {
   try {
     const users = await User.find({});
     for (const user of users) {
-      const alreadyHashed = user.password.startsWith('$2'); // bcrypt hashes start with "$2"
+      const alreadyHashed = user.password.startsWith('$2'); 
       if (!alreadyHashed) {
         const hashedPassword = await bcrypt.hash(user.password, 10);
         user.password = hashedPassword;
