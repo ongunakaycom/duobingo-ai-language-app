@@ -1,11 +1,14 @@
+// /api/auth/signup.js
+
 const connectDB = require("../../database");
-const User = require("../../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-module.exports = async (req, res) => {
-  console.log("📥 Incoming request:", req.method, req.body);
+// Ensure model is loaded once (important for Vercel serverless cold starts)
+const User = require("../../models/User");
 
+module.exports = async (req, res) => {
+  console.log("📥 Incoming request:", req.method);
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
@@ -17,42 +20,35 @@ module.exports = async (req, res) => {
   }
 
   try {
-    // Connect to MongoDB
-    console.log("🔌 Connecting to database...");
+    console.log("🔌 Connecting to MongoDB...");
     await connectDB();
-    console.log("🟢 MongoDB connected");
 
-    // Check if user already exists
-    console.log("🔍 Checking if user exists...");
+    console.log("🔍 Checking existing user...");
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ error: "User already exists" });
     }
 
-    // Hash password
     console.log("🔐 Hashing password...");
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create new user
-    console.log("📝 Creating new user...");
-    const newUser = new User({ email, password: hashedPassword });
-    await newUser.save();
-    console.log("✅ User created:", newUser._id);
+    console.log("📝 Creating user...");
+    const newUser = await User.create({ email, password: hashedPassword });
 
-    // Create JWT token
-    console.log("🔑 Signing JWT...");
     const secret = process.env.JWT_SECRET_KEY;
     if (!secret) {
-      throw new Error("JWT_SECRET_KEY is not set in environment variables.");
+      console.error("❌ JWT_SECRET_KEY is missing in env");
+      throw new Error("JWT_SECRET_KEY not set in environment.");
     }
 
+    console.log("🔑 Signing JWT...");
     const token = jwt.sign(
       { userId: newUser._id, email: newUser.email },
       secret,
       { expiresIn: "1h" }
     );
 
-    // Respond with success
+    console.log("✅ Signup success");
     return res.status(201).json({
       message: "User created successfully",
       token,
@@ -61,13 +57,11 @@ module.exports = async (req, res) => {
         email: newUser.email,
       },
     });
-
-  } catch (error) {
-    console.error("❌ Signup error:", error);
-
+  } catch (err) {
+    console.error("❌ Signup error:", err);
     return res.status(500).json({
       error: "Internal Server Error",
-      message: error.message,
+      message: err.message,
     });
   }
 };
