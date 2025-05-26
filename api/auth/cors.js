@@ -1,19 +1,15 @@
-// /api/cors.js
-export default function allowCors(handler) {
+module.exports = function allowCors(handler) {
   return async (req, res) => {
     res.setHeader('Access-Control-Allow-Credentials', true);
-    res.setHeader('Access-Control-Allow-Origin', 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app'); // ✅ your frontend
+    res.setHeader('Access-Control-Allow-Origin', 'https://duobingo-is-a-duolingo-inspired-web-application.vercel.app');
     res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'X-CSRF-Token, X-Requested-With, Accept, Content-Type, Authorization'
-    );
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (req.method === 'OPTIONS') {
       res.status(200).end();
       return;
     }
 
-    return await handler(req, res);
+    return handler(req, res);
   };
-}
+};
