@@ -1,14 +1,12 @@
-// /api/auth/signup.js
-
 const connectDB = require("../database");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// Ensure model is loaded once (important for Vercel serverless cold starts)
+// Load model once to avoid Vercel cold start duplication
 const User = require("../../models/User");
 
 module.exports = async (req, res) => {
   console.log("📥 Incoming request:", req.method);
+
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
@@ -29,11 +27,8 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "User already exists" });
     }
 
-    console.log("🔐 Hashing password...");
-    const hashedPassword = await bcrypt.hash(password, 10);
-
     console.log("📝 Creating user...");
-    const newUser = await User.create({ email, password: hashedPassword });
+    const newUser = await User.create({ email, password }); // no manual hashing
 
     const secret = process.env.JWT_SECRET_KEY;
     if (!secret) {
