@@ -1,8 +1,7 @@
 module.exports = function allowCors(fn) {
   return async (req, res) => {
     const allowedOrigins = [
-      "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app",
-      "http://localhost:3000"
+      "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app"
     ];
 
     const origin = req.headers.origin;
