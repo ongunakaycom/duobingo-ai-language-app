@@ -1,4 +1,5 @@
-const connectDB = require("../../database"); // Import database connection
+const connectDB = require("../../database");
+const bcrypt = require("bcryptjs");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -6,8 +7,8 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const db = await connectDB(); // Connect to MongoDB
-    const users = db.collection("users"); // Collection name
+    const db = await connectDB();
+    const users = db.collection("users");
 
     const { email, password } = req.body;
     if (!email || !password) {
@@ -20,11 +21,16 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "User already exists" });
     }
 
-    // Insert new user
-    const newUser = { email, password };
-    await users.insertOne(newUser);
+    // 🔐 Hash the password
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    res.status(201).json({ message: "User created successfully", user: newUser });
+    // Insert user with hashed password
+    const result = await users.insertOne({ email, password: hashedPassword });
+
+    res.status(201).json({
+      message: "User created successfully",
+      user: { email, _id: result.insertedId }
+    });
   } catch (error) {
     console.error("❌ MongoDB Error:", error);
     res.status(500).json({ error: "Internal Server Error" });
