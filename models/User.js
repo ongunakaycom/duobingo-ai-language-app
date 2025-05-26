@@ -1,11 +1,15 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const userSchema = new mongoose.Schema({
-  username: { type: String, unique: true, sparse: true }, // optional
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true }
-});
+// ⛔ Prevent re-defining the schema on re-execution
+const userSchema = mongoose.models.User?.schema || new mongoose.Schema(
+  {
+    username: { type: String, unique: true, sparse: true }, // optional
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true }
+  },
+  { timestamps: true } // optional: adds createdAt & updatedAt
+);
 
 // 🔐 Hash password before saving
 userSchema.pre('save', async function (next) {
@@ -15,13 +19,10 @@ userSchema.pre('save', async function (next) {
   next();
 });
 
-// 🔍 Method to compare password during login
+// 🔍 Add instance method to validate password
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-// ✅ Use existing model if already declared to avoid Vercel function issues
-module.exports =
-  mongoose.models.User || mongoose.model('User', userSchema, 'users');
-// ------------------------------------------------------^
-// Force Mongoose to use the "users" collection exactly
+// ✅ Export (or reuse) model for serverless environments like Vercel
+module.exports = mongoose.models.User || mongoose.model('User', userSchema, 'users');
