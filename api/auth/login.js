@@ -1,8 +1,7 @@
-require('dotenv').config();
 const mongoose = require('mongoose');
-const User = require('../../../models/User');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const User = require('../../models/User');
 
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
@@ -11,25 +10,21 @@ mongoose.connect(process.env.MONGO_URI, {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password required' });
   }
 
   try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required' });
-    }
-
     const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password' });
-    }
+    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ error: 'Invalid email or password' });
-    }
+    if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
 
     const token = jwt.sign(
       { userId: user._id, email: user.email },
@@ -37,17 +32,9 @@ module.exports = async (req, res) => {
       { expiresIn: '1h' }
     );
 
-    return res.status(200).json({
-      message: 'Login successful',
-      token,
-      user: {
-        id: user._id,
-        email: user.email,
-      },
-    });
-
+    res.status(200).json({ token, user: { id: user._id, email: user.email } });
   } catch (error) {
-    console.error('❌ Login Error:', error);
-    res.status(500).json({ error: 'Internal Server Error' });
+    console.error('Login error:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 };
