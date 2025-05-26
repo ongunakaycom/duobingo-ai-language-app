@@ -1,47 +1,54 @@
 const connectDB = require("../database");
-const User = require("../../models/User");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+// Ensure model is loaded once to avoid duplication issues
+const User = require("../../models/User");
+
 module.exports = async (req, res) => {
+  console.log("📥 Incoming login request:", req.method);
+
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method Not Allowed" });
+  }
+
+  const { email, password } = req.body;
+
+  if (!email?.trim() || !password?.trim()) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
   try {
-    if (req.method !== "POST") {
-      return res.status(405).json({ error: "Method Not Allowed" });
-    }
-
-    const { email, password } = req.body;
-
-    if (!email?.trim() || !password?.trim()) {
-      return res.status(400).json({ error: "Email and password are required" });
-    }
-
-    // Connect to DB
+    console.log("🔌 Connecting to MongoDB...");
     await connectDB();
 
-    // Find user
+    console.log("🔍 Finding user...");
     const user = await User.findOne({ email });
+
     if (!user) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    // Check password
-    const isMatch = await bcrypt.compare(password, user.password);
+    console.log("🔐 Comparing password...");
+    const isMatch = await user.comparePassword(password);
+
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    // Sign JWT
     const secret = process.env.JWT_SECRET_KEY;
     if (!secret) {
-      throw new Error("JWT_SECRET_KEY not set in env vars");
+      console.error("❌ JWT_SECRET_KEY is missing in env");
+      throw new Error("JWT_SECRET_KEY not set in environment.");
     }
 
+    console.log("🔑 Signing JWT...");
     const token = jwt.sign(
       { userId: user._id, email: user.email },
       secret,
       { expiresIn: "1h" }
     );
 
+    console.log("✅ Login success");
     return res.status(200).json({
       message: "Login successful",
       token,
@@ -50,12 +57,11 @@ module.exports = async (req, res) => {
         email: user.email,
       },
     });
-
-  } catch (error) {
-    console.error("❌ Login error:", error);
+  } catch (err) {
+    console.error("❌ Login error:", err);
     return res.status(500).json({
       error: "Internal Server Error",
-      message: error.message,
+      message: err.message,
     });
   }
 };
