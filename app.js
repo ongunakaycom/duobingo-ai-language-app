@@ -1,13 +1,7 @@
-require('dotenv').config(); // Load environment variables
-
 const { MongoClient, ServerApiVersion } = require('mongodb');
-
-// ✅ Ensure this matches what you set in your .env and Vercel
-const MONGO_URI = process.env.MONGODB_URI;
 
 if (!MONGO_URI) {
   console.error("❌ MONGODB_URI not set in environment variables.");
-  process.exit(1);
 }
 
 const client = new MongoClient(MONGO_URI, {
@@ -37,7 +31,6 @@ async function run() {
 
   } catch (err) {
     console.error("❌ MongoDB connection failed:", err);
-    process.exit(1);
   }
 }
 
