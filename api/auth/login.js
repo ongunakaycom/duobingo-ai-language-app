@@ -1,7 +1,9 @@
+// /api/auth/login.js
+
 const connectDB = require("../database");
 const jwt = require("jsonwebtoken");
 
-// Ensure model is loaded once to avoid duplication issues
+// Load user model (ensures it's not re-registered during serverless cold starts)
 const User = require("../../models/User");
 
 module.exports = async (req, res) => {
@@ -23,21 +25,19 @@ module.exports = async (req, res) => {
 
     console.log("🔍 Finding user...");
     const user = await User.findOne({ email });
-
     if (!user) {
-      return res.status(401).json({ error: "Invalid email or password" });
+      return res.status(400).json({ error: "Invalid email or password" });
     }
 
-    console.log("🔐 Comparing password...");
+    console.log("🔐 Comparing passwords...");
     const isMatch = await user.comparePassword(password);
-
     if (!isMatch) {
-      return res.status(401).json({ error: "Invalid email or password" });
+      return res.status(400).json({ error: "Invalid email or password" });
     }
 
     const secret = process.env.JWT_SECRET_KEY;
     if (!secret) {
-      console.error("❌ JWT_SECRET_KEY is missing in env");
+      console.error("❌ JWT_SECRET_KEY is missing");
       throw new Error("JWT_SECRET_KEY not set in environment.");
     }
 
@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
       { expiresIn: "1h" }
     );
 
-    console.log("✅ Login success");
+    console.log("✅ Login successful");
     return res.status(200).json({
       message: "Login successful",
       token,
@@ -57,6 +57,7 @@ module.exports = async (req, res) => {
         email: user.email,
       },
     });
+
   } catch (err) {
     console.error("❌ Login error:", err);
     return res.status(500).json({
