@@ -1,6 +1,6 @@
 // /api/auth/signup.js
 
-const connectDB = require("../../database");
+const connectDB = require("../database");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
