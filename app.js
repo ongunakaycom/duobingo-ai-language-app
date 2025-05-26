@@ -1,13 +1,13 @@
-require('dotenv').config();  // Load environment variables
+require('dotenv').config(); // Load environment variables
 
 const { MongoClient, ServerApiVersion } = require('mongodb');
 
-// Retrieve the full MongoDB URI from the .env file
-const MONGO_URI = process.env.MONGO_URI;
+// ✅ Ensure this matches what you set in your .env and Vercel
+const MONGO_URI = process.env.MONGODB_URI;
 
 if (!MONGO_URI) {
-  console.error("❌ Missing MongoDB URI in environment variables");
-  process.exit(1);  // Exit if the Mongo URI is missing
+  console.error("❌ MONGODB_URI not set in environment variables.");
+  process.exit(1);
 }
 
 const client = new MongoClient(MONGO_URI, {
@@ -16,23 +16,28 @@ const client = new MongoClient(MONGO_URI, {
     strict: true,
     deprecationErrors: true,
   },
-  connectTimeoutMS: 30000,  // 30 seconds timeout
-  socketTimeoutMS: 45000,   // 45 seconds socket timeout
+  connectTimeoutMS: 30000,
+  socketTimeoutMS: 45000,
 });
 
 async function run() {
   try {
-    await client.connect(); // Connect to MongoDB
-    console.log("✅ Connected to MongoDB successfully");
+    await client.connect();
+    console.log("✅ Connected to MongoDB Atlas");
 
-    // Check if the connection works
-    const db = client.db("sample_mflix");
+    // ✅ Use your actual DB name here
+    const db = client.db("DUOLINGO");
+
+    // Check if connection works
     await db.command({ ping: 1 });
-    console.log("✅ Ping successful - Connection is active");
+    console.log("✅ Ping to DUOLINGO DB successful");
+    
+    // Optional: return db object if you're exporting it for routes
+    return db;
+
   } catch (err) {
-    // Handle MongoDB connection error
-    console.error("❌ MongoDB Connection Error:", err);
-    process.exit(1);  // Exit on connection failure
+    console.error("❌ MongoDB connection failed:", err);
+    process.exit(1);
   }
 }
 
