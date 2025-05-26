@@ -1,55 +1,53 @@
 require('dotenv').config();
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const mongoose = require('mongoose');
+const User = require('../../../models/User');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
-// Create MongoDB client instance outside the handler to reuse across invocations
-const client = new MongoClient(process.env.MONGO_URI, {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: true,
-    deprecationErrors: true,
-  },
-  connectTimeoutMS: 30000,
-  socketTimeoutMS: 45000,
+mongoose.connect(process.env.MONGO_URI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
 });
 
-// Cached connection
-let dbInstance;
-
-async function connectToDatabase() {
-  if (!dbInstance) {
-    await client.connect();
-    dbInstance = client.db("duolingo-vue-backend");
-  }
-  return dbInstance;
-}
-
 module.exports = async (req, res) => {
-  if (req.method !== "POST") {
-    return res.status(405).json({ message: "Method Not Allowed" });
-  }
-
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ error: "Email and password are required" });
+  if (req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
   try {
-    const db = await connectToDatabase();
-    const users = db.collection("users");
+    const { email, password } = req.body;
 
-    const user = await users.findOne({ email });
-
-    if (!user || user.password !== password) {
-      return res.status(401).json({ error: "Invalid email or password" });
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    // Optional: Remove sensitive fields before returning user object
-    const { password: _, ...safeUser } = user;
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
 
-    return res.status(200).json({ message: "Login successful", user: safeUser });
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    const token = jwt.sign(
+      { userId: user._id, email: user.email },
+      process.env.JWT_SECRET_KEY,
+      { expiresIn: '1h' }
+    );
+
+    return res.status(200).json({
+      message: 'Login successful',
+      token,
+      user: {
+        id: user._id,
+        email: user.email,
+      },
+    });
+
   } catch (error) {
-    console.error("❌ Login Error:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
+    console.error('❌ Login Error:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
   }
 };
