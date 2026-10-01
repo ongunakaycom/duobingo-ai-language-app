@@ -15,7 +15,7 @@ function client() {
 // JSON formatında yanıt ister
 async function callGeminiJSON({ system, user, temperature = 0.3 }) {
   const model = client().getGenerativeModel({
-    model: 'gemini-1.5-flash',
+    model: 'gemini-3.5-flash-lite',           // ✅ Doğru model adı
     systemInstruction: system,
     generationConfig: {
       temperature,
@@ -30,9 +30,12 @@ async function callGeminiJSON({ system, user, temperature = 0.3 }) {
   return JSON.parse(r.response.text());
 }
 
-// Metni vektöre çevirir (768 boyut)
+// Metni vektöre çevirir
+// NOT: gemini-embedding-001 → 768 boyut (text-embedding-004 ile aynı)
 async function embedText(text) {
-  const model = client().getGenerativeModel({ model: 'text-embedding-004' });
+  const model = client().getGenerativeModel({
+    model: 'gemini-embedding-001',            // ✅ Yeni embedding modeli
+  });
   const r = await model.embedContent(text);
   return r.embedding.values;
 }
