@@ -1,4 +1,4 @@
-const connectDB = require("../database");
+const connectDB = require("../_lib/database")
 const jwt = require("jsonwebtoken");
 const User = require("../../models/User");
 const allowCors = require("../_utils/cors");
