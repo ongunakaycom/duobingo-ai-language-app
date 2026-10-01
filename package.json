@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -8,7 +9,8 @@
     "mongodb": "^6.13.1",
     "mongoose": "^8.11.0",
     "sequelize": "^6.37.5",
-    "serverless-http": "^3.2.0"
+    "serverless-http": "^3.2.0",
+    "zod": "^3.25.76"
   },
   "name": "duolingo-vue-backend",
   "version": "1.0.0",
