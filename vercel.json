@@ -5,13 +5,15 @@
     "api/auth/signup.js": { "memory": 128, "maxDuration": 30 },
     "api/auth/login.js": { "memory": 128, "maxDuration": 30 },
     "api/protectedRoute.js": { "memory": 128, "maxDuration": 30 },
-    "api/testConnection.js": { "memory": 128, "maxDuration": 30 }
+    "api/testConnection.js": { "memory": 128, "maxDuration": 30 },
+    "api/ai/evaluate-answer.js": { "memory": 256, "maxDuration": 60 }
   },
   "routes": [
     { "src": "/api/auth/signup", "dest": "/api/auth/signup.js" },
     { "src": "/api/auth/login", "dest": "/api/auth/login.js" },
     { "src": "/api/protectedRoute", "dest": "/api/protectedRoute.js" },
     { "src": "/api/index", "dest": "/api/index.js" },
-    { "src": "/api/testConnection", "dest": "/api/testConnection.js" }
+    { "src": "/api/testConnection", "dest": "/api/testConnection.js" },
+    { "src": "/api/ai/evaluate-answer", "dest": "/api/ai/evaluate-answer.js" }
   ]
 }
