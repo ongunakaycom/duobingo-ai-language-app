@@ -1,13 +1,6 @@
 ﻿{
   "version": 2,
-  "functions": {
-    "api/ai/evaluate-answer.js": { "memory": 256 }
-  },
   "routes": [
-    { "src": "/api/auth/signup", "dest": "/api/auth/signup.js" },
-    { "src": "/api/auth/login", "dest": "/api/auth/login.js" },
-    { "src": "/api/protectedRoute", "dest": "/api/protectedRoute.js" },
-    { "src": "/api/testConnection", "dest": "/api/testConnection.js" },
-    { "src": "/api/ai/evaluate-answer", "dest": "/api/ai/evaluate-answer.js" }
+    { "src": "/api/(.*)", "dest": "/api/$1" }
   ]
 }
