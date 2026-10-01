@@ -5,6 +5,8 @@ api\ai\evaluate-answer.js
 api\auth\
 api\auth\login.js
 api\auth\signup.js
+api\lessons.js
+api\progress.js
 api\protectedRoute.js
 api\testConnection.js
 api\_lib\
@@ -26,9 +28,10 @@ models\User.js
 node_modules\
 package-lock.json
 package.json
+scripts\
+scripts\seed-lessons.js
 services\
 services\ai\
 services\ai\gemini.js
 services\ai\schemas.js
 services\ai\vector.js
-vercel.json
