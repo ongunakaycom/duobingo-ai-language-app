@@ -2,6 +2,7 @@
 const mongoose = require('mongoose');
 const connectDB = require('./_lib/database');
 const Progress = require('../models/Progress');
+const Lesson = require('../models/Lesson'); // ← CRITICAL: register Lesson model for populate()
 const { requireAuth } = require('../middleware/requireAuth');
 
 module.exports = async (req, res) => {
@@ -25,6 +26,11 @@ module.exports = async (req, res) => {
 
     const userId = decoded.userId;
 
+    // Sanity check: token must carry a userId
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({ error: 'Invalid token payload: userId missing or malformed' });
+    }
+
     // =============================
     // GET: Fetch user progress
     // =============================
@@ -43,7 +49,10 @@ module.exports = async (req, res) => {
           accuracy: 0,
           wordsLearned: 0,
         });
-        progress = created.toObject();
+        // Re-fetch with populate so the shape matches the existing-record branch
+        progress = await Progress.findById(created._id)
+          .populate('completedLessons', 'title order')
+          .lean();
       }
 
       return res.status(200).json(progress);
@@ -68,23 +77,26 @@ module.exports = async (req, res) => {
         });
       }
 
+      // Normalize numeric inputs (avoid NaN/Infinity leaking into $inc)
+      const safeXP = Number.isFinite(Number(xp)) ? Number(xp) : 0;
+      const safeWords = Number.isFinite(Number(words)) ? Number(words) : 0;
+
       // Build atomic update payload
       const update = {
-        $addToSet: { completedLessons: lessonId },
+        $addToSet: { completedLessons: new mongoose.Types.ObjectId(lessonId) },
         $inc: {
-          totalXP: xp,
-          wordsLearned: words,
+          totalXP: safeXP,
+          wordsLearned: safeWords,
         },
         $set: {
           lastAccessed: new Date(),
         },
       };
 
-      // Only set accuracy when it's a valid number.
-      // NOTE: Do NOT rely on `setDefaultsOnInsert` for fields we also $set here,
-      // otherwise MongoDB throws a conflict error on upsert.
-      if (typeof accuracy === 'number' && !Number.isNaN(accuracy)) {
-        update.$set.accuracy = accuracy;
+      // Only set accuracy when it's a finite number.
+      // NOTE: Avoid `setDefaultsOnInsert` here — it conflicts with $set on upsert.
+      if (Number.isFinite(Number(accuracy))) {
+        update.$set.accuracy = Number(accuracy);
       }
 
       const progress = await Progress.findOneAndUpdate(
