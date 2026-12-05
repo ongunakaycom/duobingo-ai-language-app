@@ -271,8 +271,7 @@ This project is licensed under the [MIT License](LICENSE).
 ## Contact
 
 - GitHub: [ongunakaycom](https://github.com/ongunakaycom)
-- Frontend: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app)
-- Backend: [duolingo-vue-backend](https://github.com/ongunakaycom/duolingo-vue-backend)
+- Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — frontend and backend live together in this monorepo.
 
 ---
 

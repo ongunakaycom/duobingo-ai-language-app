@@ -269,9 +269,12 @@ Vercel Hobby plan caps serverless duration at **10s**. AI endpoint uses:
 ## 📦 Local Development
 
 ```bash
-git clone https://github.com/ongunakaycom/duolingo-vue-backend
-cd duolingo-vue-backend
+git clone https://github.com/ongunakaycom/duobingo-ai-language-app
+cd duobingo-ai-language-app
 npm install
+
+# Work inside the backend workspace
+cd backend
 
 # Configure environment
 cp .env.example .env
