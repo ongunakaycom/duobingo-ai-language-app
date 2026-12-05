@@ -19,7 +19,8 @@ const EvaluationSchema = z.object({
 function validate(schema, data) {
   const r = schema.safeParse(data);
   if (!r.success) {
-    const msg = r.error.errors
+    const issues = r.error.issues || r.error.errors || [];
+    const msg = issues
       .map((e) => `${e.path.join('.')}: ${e.message}`)
       .join('; ');
     throw new Error(`Schema violation: ${msg}`);

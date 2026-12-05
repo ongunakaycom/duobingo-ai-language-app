@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, default: 'Emin misin?' },
   message: { type: String, default: '' },

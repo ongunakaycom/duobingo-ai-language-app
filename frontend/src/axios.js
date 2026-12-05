@@ -35,12 +35,14 @@ axiosInstance.interceptors.response.use(
     const status = err?.response?.status;
 
     // Safely parse the outgoing payload (axios stores it as a JSON string)
-    let requestPayload = null;
-    try {
-      requestPayload = err?.config?.data ? JSON.parse(err.config.data) : null;
-    } catch {
-      requestPayload = err?.config?.data ?? null;
-    }
+    const parseRequestPayload = () => {
+      try {
+        return err?.config?.data ? JSON.parse(err.config.data) : null;
+      } catch {
+        return err?.config?.data ?? null;
+      }
+    };
+    const requestPayload = parseRequestPayload();
 
     const errorInfo = {
       status,

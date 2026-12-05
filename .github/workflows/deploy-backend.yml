@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 
 env:
-  BACKEND_DIR: backend
   NODE_VERSION: "24.x"
 
 permissions:
@@ -14,41 +13,61 @@ permissions:
   deployments: write
   pull-requests: read
 
+concurrency:
+  group: deploy-backend-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy Backend (Production)
     runs-on: ubuntu-latest
     environment:
-      name: production
+      name: Production
       url: https://duolingo-vue-backend.vercel.app
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ${{ env.BACKEND_DIR }}
         run: npm ci
 
+      - name: Run backend tests
+        run: npm run test --workspace=backend
+
       - name: Validate backend files
-        working-directory: ${{ env.BACKEND_DIR }}
+        working-directory: backend
         run: |
           test -f package.json && echo "package.json OK"
           test -f vercel.json && echo "vercel.json OK"
           test -d api && echo "api/ directory OK"
 
+      - name: Check deployment credentials
+        id: credentials
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::VERCEL_TOKEN is not configured; skipping Vercel deployment."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        if: steps.credentials.outputs.available == 'true'
+        run: npm install --global vercel@latest
 
       - name: Deploy backend to Vercel (Production)
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: vercel deploy --prod --token ${{ secrets.VERCEL_TOKEN }}
+        if: steps.credentials.outputs.available == 'true'
+        working-directory: backend
+        run: vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BACKEND }}
