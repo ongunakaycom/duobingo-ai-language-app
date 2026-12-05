@@ -41,14 +41,27 @@ jobs:
       - name: Build frontend
         run: npm run build --workspace=frontend
 
+      - name: Verify build output matches vercel.json
+        run: |
+          test -f frontend/dist/index.html
+          test -d frontend/dist/assets
+          echo "Build output OK: frontend/dist (index.html + assets/)"
+
       - name: Check deployment credentials
         id: credentials
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_FRONTEND: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
         run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
+          missing=()
+          [ -z "$VERCEL_TOKEN" ] && missing+=("VERCEL_TOKEN")
+          [ -z "$VERCEL_ORG_ID" ] && missing+=("VERCEL_ORG_ID")
+          [ -z "$VERCEL_PROJECT_ID_FRONTEND" ] && missing+=("VERCEL_PROJECT_ID_FRONTEND")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::VERCEL_TOKEN is not configured; skipping Vercel deployment."
+            echo "::warning::Skipping Vercel deployment. Missing secrets: ${missing[*]}"
           else
             echo "available=true" >> "$GITHUB_OUTPUT"
           fi

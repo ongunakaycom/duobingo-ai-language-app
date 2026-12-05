@@ -16,10 +16,12 @@
     <!-- Loading -->
     <div
       v-if="loading"
-      class="d-flex flex-column justify-content-center align-items-center py-5"
-      style="min-height: 60vh"
+      class="lessons-loading"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
     >
-      <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem">
+      <div class="spinner-border text-primary lessons-loading__spinner" aria-hidden="true">
         <span class="visually-hidden">Loading...</span>
       </div>
       <p class="mt-3 text-muted">Loading lessons...</p>
@@ -27,10 +29,15 @@
 
     <!-- Error -->
     <div v-else-if="error" class="container-tight py-5">
-      <div class="alert-error">
+      <div class="alert-error" role="alert">
         <h5>⚠️ Error</h5>
         <p>{{ error }}</p>
-        <button type="button" class="btn-duo btn-duo-primary" @click="loadData">
+        <button
+          type="button"
+          class="btn-duo btn-duo-primary"
+          :disabled="loading"
+          @click="loadData"
+        >
           Retry
         </button>
       </div>
@@ -119,10 +126,10 @@
 
               <!-- Action Buttons -->
               <div v-if="!lessonCompleted" class="action-buttons">
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="action-buttons__row">
                   <button
                     type="button"
-                    class="btn-duo btn-duo-outline"
+                    class="btn-duo btn-duo-outline action-buttons__hint"
                     :disabled="answerSubmitted"
                     @click="hint"
                   >
@@ -130,8 +137,9 @@
                     <span>Hint</span>
                   </button>
 
-                  <div v-if="!answerSubmitted">
+                  <div class="action-buttons__slot">
                     <button
+                      v-if="!answerSubmitted"
                       type="button"
                       class="btn-duo btn-duo-primary"
                       :disabled="!canSubmit"
@@ -139,9 +147,8 @@
                     >
                       Submit Answer
                     </button>
-                  </div>
-                  <div v-else>
                     <button
+                      v-else
                       type="button"
                       class="btn-duo btn-duo-success"
                       @click="nextQuestion"
@@ -623,8 +630,8 @@ export default {
 }
 
 .main-content {
-  padding-top: 20px;
-  padding-bottom: 40px;
+  padding-top: clamp(12px, 2.5vw, 20px);
+  padding-bottom: clamp(24px, 5vw, 40px);
 }
 
 :deep(.sticky-top) {
@@ -632,22 +639,47 @@ export default {
 }
 
 /* =============================
+   Loading
+   ============================= */
+.lessons-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: min(60vh, 520px);
+  padding: clamp(16px, 4vw, 32px);
+  text-align: center;
+}
+
+.lessons-loading__spinner {
+  width: clamp(2.5rem, 6vw, 3rem);
+  height: clamp(2.5rem, 6vw, 3rem);
+}
+
+/* =============================
    Error Box
    ============================= */
 .alert-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-fluid-2, 8px);
   background-color: #FEF2F2;
   border: 2px solid #FCA5A5;
   border-radius: var(--radius-md, 12px);
-  padding: var(--space-5, 20px);
+  padding: var(--space-fluid-5, 20px);
   color: #991B1B;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .alert-error h5 {
   color: #991B1B;
-  margin-bottom: var(--space-2, 8px);
+  margin-bottom: var(--space-fluid-2, 8px);
 }
 .alert-error p {
-  margin-bottom: var(--space-3, 12px);
+  margin-bottom: var(--space-fluid-3, 12px);
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* =============================
@@ -659,69 +691,78 @@ export default {
   box-shadow: var(--shadow-card, 0 2px 8px rgba(0, 0, 0, 0.06));
   overflow: hidden;
   width: 100%;
+  min-width: 0;
 }
 
 .lesson-card__header {
   background-color: #ffffff;
-  padding: var(--space-5, 20px) var(--space-5, 20px) 0;
+  padding: var(--space-fluid-5, 20px) var(--space-fluid-5, 20px) 0;
 }
 
 .lesson-card__title {
-  font-size: var(--font-size-xl, 20px);
+  font-size: var(--font-size-fluid-xl, 20px);
   font-weight: var(--font-weight-bold, 700);
   margin-bottom: var(--space-1, 4px);
+  line-height: var(--line-height-tight, 1.2);
+  overflow-wrap: anywhere;
 }
 
 .lesson-card__desc {
   color: var(--color-text-secondary, #777);
   margin: 0;
+  font-size: var(--font-size-fluid-base, 16px);
+  overflow-wrap: anywhere;
 }
 
 .lesson-card__meta {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  margin-top: var(--space-3, 12px);
-  gap: var(--space-2, 8px);
-  flex-wrap: wrap;
+  margin-top: var(--space-fluid-3, 12px);
+  gap: var(--space-fluid-2, 8px);
 }
 
 .lesson-card__badges {
   display: flex;
-  gap: var(--space-2, 8px);
+  align-items: center;
   flex-wrap: wrap;
+  gap: var(--space-fluid-2, 8px);
+  min-width: 0;
 }
 
 .badge-duo {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  gap: clamp(2px, 0.5vw, 4px);
+  padding: clamp(3px, 0.6vw, 5px) clamp(8px, 1.4vw, 11px);
   background-color: #f7f7f7;
   border-radius: var(--radius-pill, 999px);
-  font-size: var(--font-size-sm, 14px);
+  font-size: var(--font-size-fluid-sm, 14px);
   font-weight: var(--font-weight-medium, 500);
-  white-space: nowrap;
-  flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .badge-duo__label {
   font-weight: var(--font-weight-bold, 700);
+  overflow-wrap: anywhere;
 }
 
 .lesson-card__progress-text {
   color: var(--color-text-secondary, #777);
-  font-size: var(--font-size-sm, 14px);
-  white-space: nowrap;
-  flex-shrink: 0;
+  font-size: var(--font-size-fluid-sm, 14px);
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .progress-duo {
   width: 100%;
-  height: 6px;
+  height: clamp(5px, 0.8vw, 7px);
   background-color: #f0f0f0;
   border-radius: var(--radius-pill, 999px);
-  margin-top: var(--space-3, 12px);
+  margin-top: var(--space-fluid-3, 12px);
   overflow: hidden;
 }
 
@@ -733,7 +774,8 @@ export default {
 }
 
 .lesson-card__body {
-  padding: var(--space-5, 20px);
+  padding: var(--space-fluid-5, 20px);
+  min-width: 0;
 }
 
 /* =============================
@@ -742,12 +784,14 @@ export default {
 .feedback-alert {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3, 12px);
-  padding: var(--space-4, 16px);
+  gap: var(--space-fluid-3, 12px);
+  padding: var(--space-fluid-4, 16px);
   border-radius: var(--radius-md, 12px);
   border-left: 4px solid transparent;
-  margin-top: var(--space-4, 16px);
-  margin-bottom: var(--space-5, 20px);   /* ← Kritik: butonlarla arası */
+  margin-top: var(--space-fluid-4, 16px);
+  margin-bottom: var(--space-fluid-5, 20px);   /* ← Kritik: butonlarla arası */
+  min-width: 0;
+  overflow-wrap: anywhere;
   animation: slideInFeedback 0.25s ease;
 }
 
@@ -807,54 +851,92 @@ export default {
    Action Buttons Bar
    ============================= */
 .action-buttons {
-  padding-top: var(--space-5, 20px);
-  margin-top: var(--space-4, 16px);
+  padding-top: var(--space-fluid-5, 20px);
+  margin-top: var(--space-fluid-4, 16px);
   border-top: 2px solid var(--color-border-light, #f0f0f0);
 }
 
+.action-buttons__row {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-fluid-2, 8px);
+  min-width: 0;
+}
+
+.action-buttons__row > .btn-duo,
+.action-buttons__slot {
+  flex: 1 1 min(160px, 100%);
+  min-width: 0;
+}
+
+.action-buttons__slot {
+  display: flex;
+}
+
+.action-buttons__slot .btn-duo {
+  width: 100%;
+  min-width: 0;
+}
+
 .action-buttons .btn-duo {
-  min-width: 140px;
+  min-width: min(140px, 100%);
+}
+
+/* =============================
+   Tablet / narrow columns
+   ============================= */
+@media (max-width: 991px) {
+  .lesson-card__meta {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 /* =============================
    Mobile tweaks
    ============================= */
+@media (max-width: 560px) {
+  .lesson-card__meta {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: flex-start;
+  }
+
+  .lesson-card__progress-text {
+    text-align: left;
+  }
+
+  .action-buttons__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .action-buttons__row > .btn-duo,
+  .action-buttons__slot {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
 @media (max-width: 480px) {
   .lesson-card {
     border-radius: var(--radius-md, 12px);
   }
 
   .lesson-card__header {
-    padding: var(--space-4, 16px) var(--space-4, 16px) 0;
+    padding: var(--space-fluid-4, 16px) var(--space-fluid-4, 16px) 0;
   }
 
   .lesson-card__body {
-    padding: var(--space-4, 16px);
-  }
-
-  /* Meta stacks vertically on mobile */
-  .lesson-card__meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2, 8px);
-  }
-
-  .lesson-card__progress-text {
-    font-size: 12px;
-  }
-
-  .badge-duo {
-    font-size: 12px;
-    padding: 3px 8px;
+    padding: var(--space-fluid-4, 16px);
   }
 
   /* Feedback alert: compact on mobile */
   .feedback-alert {
-    padding: var(--space-3, 12px);
-    gap: var(--space-2, 8px);
-    font-size: 14px;
-    margin-top: var(--space-3, 12px);
-    margin-bottom: var(--space-4, 16px);
+    padding: var(--space-fluid-3, 12px);
+    gap: var(--space-fluid-2, 8px);
+    font-size: var(--font-size-fluid-sm, 14px);
+    margin-top: var(--space-fluid-3, 12px);
+    margin-bottom: var(--space-fluid-4, 16px);
   }
 
   .feedback-alert__icon {
@@ -863,20 +945,14 @@ export default {
 
   /* Action buttons: smaller on mobile */
   .action-buttons {
-    padding-top: var(--space-4, 16px);
-    margin-top: var(--space-3, 12px);
+    padding-top: var(--space-fluid-4, 16px);
+    margin-top: var(--space-fluid-3, 12px);
   }
 
   .action-buttons .btn-duo {
-    min-width: 0;
-    flex: 1;
-    font-size: 12px;
-    padding: 12px 14px;
-    letter-spacing: 0.5px;
-  }
-
-  .action-buttons .d-flex {
-    gap: var(--space-2, 8px);
+    font-size: var(--font-size-fluid-xs, 12px);
+    padding: 11px 14px;
+    letter-spacing: 0.4px;
   }
 }
 </style>
