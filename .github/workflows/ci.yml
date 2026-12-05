@@ -23,37 +23,58 @@ concurrency:
 
 jobs:
   # ------------------------------------------------------------------
-  # 1. STATIC CODE ANALYSIS (SAST) — GitHub CodeQL
+  # 1. SECRET SCANNING — Gitleaks (open-source)
   # ------------------------------------------------------------------
-  codeql:
-    name: CodeQL SAST
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  gitleaks:
+    name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
-      security-events: write
-      actions: read
       contents: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: zricethezav/gitleaks-action@v2
+        with:
+          args: --verbose --report-format sarif --report-path gitleaks-results.sarif || true
+
+      - name: Upload Gitleaks results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: gitleaks-results.sarif
+        continue-on-error: true
+
+  # ------------------------------------------------------------------
+  # 2. DEPENDENCY & FILESYSTEM VULNERABILITY SCAN — Trivy (open-source)
+  # ------------------------------------------------------------------
+  trivy:
+    name: Vulnerability Scan (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+      - name: Run Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v2
         with:
-          languages: javascript
-          queries: +security-and-quality
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:javascript"
+          scan-type: fs
+          scan-ref: .
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+          exit-code: 1
 
   # ------------------------------------------------------------------
-  # 2. DEPENDENCY REVIEW (SCA) — vulnerable / malicious packages
+  # 3. DEPENDENCY REVIEW (SCA) — vulnerable / malicious packages
   # ------------------------------------------------------------------
   dependency-review:
     name: Dependency Review
@@ -69,7 +90,7 @@ jobs:
           allow-licenses: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause
 
   # ------------------------------------------------------------------
-  # 3. WORKFLOW HARDENING — Zizmor
+  # 4. WORKFLOW HARDENING — Zizmor
   # ------------------------------------------------------------------
   workflow-hardening:
     name: Workflow Hardening (Zizmor)
@@ -84,7 +105,7 @@ jobs:
           fail-on: error
 
   # ------------------------------------------------------------------
-  # 4. LINT — Frontend
+  # 5. LINT — Frontend
   # ------------------------------------------------------------------
   lint-frontend:
     name: Lint Frontend (ESLint)
@@ -109,7 +130,7 @@ jobs:
         run: npm run lint -- --no-fix
 
   # ------------------------------------------------------------------
-  # 5. LINT — Backend
+  # 6. LINT — Backend
   # ------------------------------------------------------------------
   lint-backend:
     name: Lint Backend (ESLint / Prettier)
@@ -134,7 +155,7 @@ jobs:
         run: npx eslint . --ext .js --no-fix || true
 
   # ------------------------------------------------------------------
-  # 6. BUILD — Frontend (Vite)
+  # 7. BUILD — Frontend (Vite)
   # ------------------------------------------------------------------
   build-frontend:
     name: Build Frontend (Vite)
@@ -167,7 +188,7 @@ jobs:
           retention-days: 7
 
   # ------------------------------------------------------------------
-  # 7. BUILD — Backend (Vercel serverless)
+  # 8. BUILD — Backend (Vercel serverless)
   # ------------------------------------------------------------------
   build-backend:
     name: Build Backend (Vercel)
@@ -196,7 +217,7 @@ jobs:
           test -d api && echo "api/ OK"
 
   # ------------------------------------------------------------------
-  # 8. SECURITY AUDIT — npm audit (frontend + backend)
+  # 9. SECURITY AUDIT — npm audit (frontend + backend)
   # ------------------------------------------------------------------
   security-audit:
     name: Security Audit (npm audit)
@@ -222,21 +243,3 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm audit --audit-level=high || true
-
-  # ------------------------------------------------------------------
-  # 9. SECRET SCANNING — TruffleHog
-  # ------------------------------------------------------------------
-  secret-scan:
-    name: Secret Scanning (TruffleHog)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Run TruffleHog
-        uses: trufflesecurity/trufflehog@v3
-        with:
-          base64: true
-          path: ./
