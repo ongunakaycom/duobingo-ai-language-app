@@ -1,0 +1,55 @@
+name: Deploy Frontend to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FRONTEND_DIR: frontend
+  NODE_VERSION: "24.x"
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: read
+
+jobs:
+  deploy:
+    name: Deploy Frontend (Production)
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm run build
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy to Vercel (Production)
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: vercel deploy --prod --token ${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
+
+      - name: Notify deployment status
+        if: always()
+        run: echo "Frontend deployment finished with status ${{ job.status }}"

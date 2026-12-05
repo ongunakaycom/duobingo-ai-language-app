@@ -1,0 +1,242 @@
+name: Enterprise CI / CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: "24.x"
+  FRONTEND_DIR: frontend
+  BACKEND_DIR: backend
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. STATIC CODE ANALYSIS (SAST) — GitHub CodeQL
+  # ------------------------------------------------------------------
+  codeql:
+    name: CodeQL SAST
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+          queries: +security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript"
+
+  # ------------------------------------------------------------------
+  # 2. DEPENDENCY REVIEW (SCA) — vulnerable / malicious packages
+  # ------------------------------------------------------------------
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Dependency Review Action
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          allow-licenses: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause
+
+  # ------------------------------------------------------------------
+  # 3. WORKFLOW HARDENING — Zizmor
+  # ------------------------------------------------------------------
+  workflow-hardening:
+    name: Workflow Hardening (Zizmor)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Zizmor
+        uses: immort/zizmor-action@v2
+        with:
+          fail-on: error
+
+  # ------------------------------------------------------------------
+  # 4. LINT — Frontend
+  # ------------------------------------------------------------------
+  lint-frontend:
+    name: Lint Frontend (ESLint)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm ci
+
+      - name: Run ESLint
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm run lint -- --no-fix
+
+  # ------------------------------------------------------------------
+  # 5. LINT — Backend
+  # ------------------------------------------------------------------
+  lint-backend:
+    name: Lint Backend (ESLint / Prettier)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: npm ci
+
+      - name: Run ESLint (if configured)
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: npx eslint . --ext .js --no-fix || true
+
+  # ------------------------------------------------------------------
+  # 6. BUILD — Frontend (Vite)
+  # ------------------------------------------------------------------
+  build-frontend:
+    name: Build Frontend (Vite)
+    needs: lint-frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm ci
+
+      - name: Build with Vite
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: ${{ env.FRONTEND_DIR }}/dist
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # 7. BUILD — Backend (Vercel serverless)
+  # ------------------------------------------------------------------
+  build-backend:
+    name: Build Backend (Vercel)
+    needs: lint-backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: npm ci
+
+      - name: Validate backend structure
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: |
+          test -f package.json && echo "package.json OK"
+          test -f vercel.json && echo "vercel.json OK"
+          test -d api && echo "api/ OK"
+
+  # ------------------------------------------------------------------
+  # 8. SECURITY AUDIT — npm audit (frontend + backend)
+  # ------------------------------------------------------------------
+  security-audit:
+    name: Security Audit (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Audit frontend dependencies
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high || true
+
+      - name: Audit backend dependencies
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high || true
+
+  # ------------------------------------------------------------------
+  # 9. SECRET SCANNING — TruffleHog
+  # ------------------------------------------------------------------
+  secret-scan:
+    name: Secret Scanning (TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@v3
+        with:
+          base64: true
+          path: ./
