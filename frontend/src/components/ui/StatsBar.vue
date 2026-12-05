@@ -27,9 +27,9 @@ defineProps({
  * ============================= */
 .stats-bar {
   display: grid;
-  grid-template-columns: 1fr;                /* ← mobile: single column */
-  gap: var(--space-5, 20px);
-  padding: var(--space-5, 20px);
+  grid-template-columns: minmax(0, 1fr);     /* ← mobile: single column */
+  gap: var(--space-fluid-5, 20px);
+  padding: var(--space-fluid-5, 20px);
   background-color: var(--color-bg-card, #ffffff);
   border: 1px solid var(--color-border-light, #f0f0f0);
   border-radius: var(--radius-lg, 16px);
@@ -38,18 +38,18 @@ defineProps({
 /* Tablet: 2 columns */
 @media (min-width: 640px) {
   .stats-bar {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6, 24px);
-    padding: var(--space-8, 32px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-fluid-6, 24px);
+    padding: var(--space-fluid-6, 32px);
   }
 }
 
 /* Desktop: 4 columns */
 @media (min-width: 1024px) {
   .stats-bar {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-8, 32px);
-    padding: var(--space-10, 40px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-fluid-6, 32px);
+    padding: var(--space-fluid-6, 40px);
   }
 }
 
@@ -64,23 +64,26 @@ defineProps({
   text-align: center;
   gap: var(--space-1, 4px);
   position: relative;
-  padding: var(--space-2, 8px) 0;
+  min-width: 0;
+  padding: var(--space-fluid-2, 8px) 0;
 }
 
 /* =============================
  * Value
  * ============================= */
 .stats-bar__value {
-  font-size: var(--font-size-3xl, 32px);
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
   font-weight: var(--font-weight-black, 800);
   color: var(--color-primary, #58CC02);
   line-height: 1;
   letter-spacing: -0.5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 640px) {
   .stats-bar__value {
-    font-size: var(--font-size-4xl, 40px);
+    font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem);
   }
 }
 
@@ -88,14 +91,15 @@ defineProps({
  * Label
  * ============================= */
 .stats-bar__label {
-  font-size: var(--font-size-xs, 12px);
+  font-size: var(--font-size-fluid-xs, 12px);
   font-weight: var(--font-weight-bold, 700);
   color: var(--color-text-secondary, #777);
   text-transform: uppercase;
-  letter-spacing: 0.8px;
+  letter-spacing: clamp(0.3px, 0.06vw, 0.8px);
   line-height: 1.3;
-  max-width: 180px;
-  margin: var(--space-2, 8px) auto 0;
+  max-width: 100%;
+  margin: var(--space-fluid-2, 8px) auto 0;
+  overflow-wrap: anywhere;
 }
 
 /* =============================

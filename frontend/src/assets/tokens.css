@@ -41,6 +41,14 @@
   --font-size-3xl: 32px;
   --font-size-4xl: 40px;
 
+  /* Fluid type scale — keeps translated labels readable (de/tr) without
+   * overflowing compact layouts on narrow screens. */
+  --font-size-fluid-xs: clamp(0.6875rem, 0.65rem + 0.18vw, 0.75rem);
+  --font-size-fluid-sm: clamp(0.8125rem, 0.78rem + 0.2vw, 0.875rem);
+  --font-size-fluid-base: clamp(0.9375rem, 0.9rem + 0.22vw, 1rem);
+  --font-size-fluid-lg: clamp(1rem, 0.94rem + 0.35vw, 1.125rem);
+  --font-size-fluid-xl: clamp(1.125rem, 1.02rem + 0.55vw, 1.375rem);
+
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -65,6 +73,13 @@
   --space-12: 48px;
   --space-16: 64px;
   --space-20: 80px;
+
+  /* Fluid spacing — prevents cramped card/badge layouts on small screens. */
+  --space-fluid-2: clamp(4px, 0.8vw, 8px);
+  --space-fluid-3: clamp(8px, 1.6vw, 12px);
+  --space-fluid-4: clamp(12px, 2.2vw, 16px);
+  --space-fluid-5: clamp(16px, 3vw, 24px);
+  --space-fluid-6: clamp(20px, 4vw, 32px);
 
   /* =============================
    * Radius
@@ -207,16 +222,17 @@ input:disabled {
   cursor: pointer;
   font-family: var(--font-family);
   font-weight: var(--font-weight-bold);
-  font-size: 15px;
-  letter-spacing: 1px;
+  font-size: var(--font-size-fluid-sm);
+  letter-spacing: clamp(0.4px, 0.08vw, 1px);
   text-transform: uppercase;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: none;
   border-bottom: 4px solid transparent;
   border-radius: var(--radius-md);
-  padding: 14px 28px;
-  min-width: 140px;
+  padding: clamp(10px, 1.4vw, 14px) clamp(16px, 3vw, 28px);
+  min-width: min(140px, 100%);
   max-width: 100%;
   user-select: none;
   transition: transform var(--transition-fast),
@@ -227,22 +243,29 @@ input:disabled {
 
 .btn-duo:focus {
   outline: none;
+}
+
+.btn-duo:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
   box-shadow: var(--shadow-focus);
 }
 
 .btn-duo:disabled {
   cursor: not-allowed !important;
-  opacity: 0.5;
+  opacity: 0.55;
+  filter: grayscale(0.15);
+  box-shadow: none;
   transform: none !important;
 }
 
 /* Mobile: smaller buttons */
 @media (max-width: 480px) {
   .btn-duo {
-    font-size: 13px;
-    padding: 12px 20px;
-    min-width: 120px;
-    letter-spacing: 0.6px;
+    font-size: var(--font-size-fluid-xs);
+    padding: 11px clamp(12px, 4vw, 20px);
+    min-width: 0;
+    letter-spacing: 0.4px;
   }
 }
 
@@ -407,4 +430,18 @@ input:disabled {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* =============================
+ * Reduced motion
+ * ============================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

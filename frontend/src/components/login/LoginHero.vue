@@ -95,15 +95,17 @@ defineProps({
 .login-hero__badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1, 4px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
+  gap: var(--space-fluid-2, 8px);
+  padding: var(--space-fluid-2, 8px) var(--space-fluid-3, 12px);
   background-color: #ffffff;
   border-radius: var(--radius-pill, 999px);
-  font-size: var(--font-size-xs, 12px);
+  font-size: var(--font-size-fluid-xs, 12px);
   font-weight: var(--font-weight-black, 800);
-  letter-spacing: 0.5px;
+  letter-spacing: clamp(0.2px, 0.05vw, 0.5px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .login-hero__badge--streak {
@@ -115,8 +117,9 @@ defineProps({
 }
 
 .login-hero__badge-emoji {
-  font-size: var(--font-size-base, 16px);
+  font-size: var(--font-size-fluid-base, 16px);
   line-height: 1;
+  flex-shrink: 0;
 }
 
 /* =============================
@@ -161,13 +164,14 @@ defineProps({
  * Headline + Subtitle (below the card)
  * ============================= */
 .login-hero__title {
-  font-size: var(--font-size-2xl, 24px);       /* ← 32 → 24 mobil */
+  font-size: clamp(1.375rem, 1.15rem + 1.2vw, 2rem);
   font-weight: var(--font-weight-black, 800);
   color: var(--color-text);
   margin: 0;
   line-height: var(--line-height-tight, 1.2);
   letter-spacing: -0.3px;
   text-align: center;                          /* ← center on mobile */
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 1024px) {
@@ -212,7 +216,7 @@ defineProps({
   }
 
   .login-hero__badge {
-    font-size: 11px;
+    font-size: clamp(0.625rem, 2.8vw, 0.6875rem);
     padding: 5px 9px;
   }
 
