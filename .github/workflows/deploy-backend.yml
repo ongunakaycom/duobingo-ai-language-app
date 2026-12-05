@@ -1,0 +1,58 @@
+name: Deploy Backend to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  BACKEND_DIR: backend
+  NODE_VERSION: "24.x"
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: read
+
+jobs:
+  deploy:
+    name: Deploy Backend (Production)
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://duolingo-vue-backend.vercel.app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: npm ci
+
+      - name: Validate backend files
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: |
+          test -f package.json && echo "package.json OK"
+          test -f vercel.json && echo "vercel.json OK"
+          test -d api && echo "api/ directory OK"
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy backend to Vercel (Production)
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: vercel deploy --prod --token ${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BACKEND }}
+
+      - name: Notify deployment status
+        if: always()
+        run: echo "Backend deployment finished with status ${{ job.status }}"
