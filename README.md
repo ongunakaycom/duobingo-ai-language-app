@@ -1,4 +1,4 @@
-# Duobingo — AI Destekli Dil Öğrenme Uygulaması
+# Duobingo — AI-Powered Language Learning App
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
@@ -9,37 +9,37 @@
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![npm](https://img.shields.io/badge/npm-%5E11-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/)
 
-Duobingo, Duolingo'dan esinlenmiş bir web tabanlı dil öğrenme platformudur. Vue 3 (frontend) ve Express/Node.js (backend) ile geliştirilmiştir. Yapay zeka destekli geri bildirim, ders takibi ve birden fazla dil seçeneği sunar.
+Duobingo is a Duolingo-inspired web-based language learning platform. Built with Vue 3 (frontend) and Express/Node.js (backend). Features AI-powered feedback, lesson tracking, and multiple language options.
 
-## Özellikler
+## Features
 
-- **Çoklu dil desteği** (İngilizce, Almanca, Türkçe, İspanyolca vb.)
-- **Yapay zeka destekli geri bildirim** (Google Generative AI entegrasyonu)
-- **Kullanıcı kimlik doğrulama** (JWT, bcrypt şifreleme)
-- **Ders takibi ve ilerleme kaydı** (MongoDB)
-- **Responsive ve modern arayüz** (Bootstrap 5 + Vue 3)
-- **Vercel üzerinde sunucusuz (serverless) backend**
-- **Monorepo yapısı** (frontend + backend tek repoda)
+- **Multi-language support** (English, German, Turkish, Spanish, and more)
+- **AI-powered feedback** (Google Generative AI integration)
+- **User authentication** (JWT, bcrypt password hashing)
+- **Lesson tracking and progress storage** (MongoDB)
+- **Responsive modern UI** (Bootstrap 5 + Vue 3)
+- **Serverless backend on Vercel**
+- **Monorepo structure** (frontend + backend in one repository)
 
-## Teknoloji Stack'i
+## Technology Stack
 
-| Katman | Teknoloji |
-|--------|-----------|
+| Layer | Technology |
+|-------|------------|
 | Frontend | Vue 3, Vite, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
 | Backend | Node.js, Express, Mongoose, Serverless-http, Zod, Bcryptjs, JWT |
-| Veritabanı | MongoDB |
-| Dağıtım | Vercel |
-| Paket Yöneticisi | npm workspaces |
+| Database | MongoDB |
+| Deployment | Vercel |
+| Package Manager | npm workspaces |
 
-## Klasör Yapısı
+## Repository Structure
 
 ```
 duobingo-monorepo/
 ├── README.md
-├── package.json          # Kök workspaces yapılandırması
+├── package.json          # Root workspaces configuration
 ├── .gitignore
-├── .env.local            # Frontend ortam değişkenleri (yerel)
-├── frontend/             # Vue 3 + Vite müşteri uygulaması
+├── .env.local            # Frontend environment variables (local)
+├── frontend/             # Vue 3 + Vite client application
 │   ├── package.json
 │   ├── vite.config.js
 │   ├── index.html
@@ -54,38 +54,40 @@ duobingo-monorepo/
 │       ├── assets/
 │       ├── axios.js
 │       └── index.css
-└── backend/              # Express + Vercel sunucu uygulaması
+└── backend/              # Express + Vercel serverless application
     ├── package.json
     ├── vercel.json
     ├── api/
+    │   ├── _lib/
     │   ├── auth/
+    │   ├── ai/
     │   ├── lessons.js
     │   ├── progress.js
-    │   ├── ai/
-    │   └── ...
+    │   ├── protectedRoute.js
+    │   └── testConnection.js
     ├── middleware/
     ├── models/
     ├── services/
     └── scripts/
 ```
 
-## Kurulum
+## Setup
 
-### Önkoşullar
+### Prerequisites
 
 - Node.js **24.x**
 - npm **>=11**
 
-### 1. Repoyu klonlayın
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/ongunakaycom/duobingo-ai-language-app.git
 cd duobingo-ai-language-app
 ```
 
-### 2. Bağımlılıkları yükleyin
+### 2. Install dependencies
 
-Kök dizinden tüm workspace'ları kurmak için:
+From the root directory to install all workspaces:
 
 ```bash
 npm install
@@ -93,7 +95,7 @@ npm install --workspace=frontend
 npm install --workspace=backend
 ```
 
-### 3. Ortam değişkenlerini yapılandırın
+### 3. Configure environment variables
 
 #### Frontend (`frontend/.env.local`)
 
@@ -104,71 +106,71 @@ VITE_API_BASE_URL=https://duolingo-vue-backend.vercel.app/api
 #### Backend (`backend/.env`)
 
 ```env
-MONGODB_URI=sizin_mongodb_connection_string
-JWT_SECRET=sizin_gizli_anahtar
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_secret_key
 PORT=3000
 ```
 
-## Çalıştırma
+## Running
 
-### Frontend (geliştirme modu)
+### Frontend (development)
 
 ```bash
 npm run dev:frontend
 ```
 
-Vite sunucusu `http://localhost:8080` adresinde başlatılır.
+Vite starts on `http://localhost:8080`.
 
-### Backend (geliştirme modu)
+### Backend (development)
 
-Backend, Vercel serverless fonksiyonlarından oluştuğu için yerel geliştirme için Vercel CLI önerilir:
+The backend consists of Vercel serverless functions. For local development, Vercel CLI is recommended:
 
 ```bash
 cd backend
 npx vercel dev
 ```
 
-### Canlı ortamda
+### Production
 
-- Frontend: `npm run build:frontend` ile derlenip statik host'a yüklenebilir.
-- Backend: `vercel.json` ile Vercel'e dağıtılmaya hazırdır.
+- Frontend: `npm run build:frontend` then deploy the static output to any static host.
+- Backend: `vercel.json` is ready for deployment to Vercel.
 
-## API Endpoints (Özet)
+## API Endpoints (Summary)
 
-| Yöntem | Yol | Açıklama |
-|--------|-----|----------|
-| `POST` | `/api/auth/register` | Kullanıcı kaydı |
-| `POST` | `/api/auth/login` | Giriş yapma |
-| `GET` | `/api/lessons` | Dersleri listele |
-| `GET` | `/api/progress` | Kullanıcı ilerlemesi |
-| `POST` | `/api/ai/feedback` | AI geri bildirimi |
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/auth/register` | User registration |
+| `POST` | `/api/auth/login` | Login |
+| `GET` | `/api/lessons` | List lessons |
+| `GET` | `/api/progress` | User progress |
+| `POST` | `/api/ai/feedback` | AI feedback |
 
-Detaylı API dökümantasyonu için `backend/api/` klasörüne bakabilirsiniz.
+For detailed API documentation, check the `backend/api/` directory.
 
-## Çevre Değişkenleri
+## Environment Variables
 
-| Değişken | Açıklama | Gerekli |
-|----------|----------|---------|
-| `VITE_API_BASE_URL` | Frontend'in çağrı yapacağı API base URL | Evet |
-| `MONGODB_URI` | MongoDB bağlantı dizesi | Evet |
-| `JWT_SECRET` | JWT imzalama anahtarı | Evet |
-| `PORT` | Sunucu portu | Hayır |
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `VITE_API_BASE_URL` | Base URL the frontend calls the API from | Yes |
+| `MONGODB_URI` | MongoDB connection string | Yes |
+| `JWT_SECRET` | JWT signing secret | Yes |
+| `PORT` | Server port | No |
 
-## Katkıda Bulunma
+## Contributing
 
-1. Bu repoyu fork edin.
-2. Yeni bir dal oluşturun: `git checkout -b feature/ozellik-adiniz`
-3. Değişikliklerinizi commit edin: `git commit -m 'feat: yeni özellik eklendi'`
-4. Dalınızı push edin: `git push origin feature/ozellik-adiniz`
-5. Bir Pull Request açın.
+1. Fork this repository.
+2. Create a new branch: `git checkout -b feature/your-feature-name`
+3. Commit your changes: `git commit -m 'feat: add new feature'`
+4. Push to the branch: `git push origin feature/your-feature-name`
+5. Open a Pull Request.
 
-Lütfen commit mesajlarında [Conventional Commits](https://www.conventionalcommits.org/) formatını kullanın.
+Please use [Conventional Commits](https://www.conventionalcommits.org/) format for commit messages.
 
-## Lisans
+## License
 
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+This project is licensed under the [MIT License](LICENSE).
 
-## İletişim
+## Contact
 
 - GitHub: [ongunakaycom](https://github.com/ongunakaycom)
 - Frontend Repo: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app)
@@ -176,4 +178,4 @@ Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
 ---
 
-<sup>Duobingo — Yeni diller öğrenin, eğlenin, ilerleyin.</sup>
+<sup>Duobingo — Learn new languages, have fun, and progress.</sup>
