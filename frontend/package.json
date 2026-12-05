@@ -12,14 +12,14 @@
   },
   "dependencies": {
     "@popperjs/core": "^2.11.8",
-    "axios": "^1.20.0",
-    "bootstrap": "^5.3.8",
-    "bootstrap-icons": "^1.13.1",
-    "pinia": "^4.0.3",
+    "axios": "^1.22.0",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "pinia": "^4.1.0",
     "portal-vue": "^3.0.0",
-    "vue": "^3.5.43",
-    "vue-i18n": "^11.4.12",
-    "vue-router": "^5.3.1"
+    "vue": "^3.5.46",
+    "vue-i18n": "^11.4.25",
+    "vue-router": "^5.6.1"
   },
   "engines": {
     "node": "24.x",
@@ -33,10 +33,10 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-vue": "^6.0.9",
-    "eslint": "^10.11.0",
-    "eslint-plugin-vue": "^10.11.1",
-    "sass": "^1.105.1",
-    "vite": "^8.3.2"
+    "@vitejs/plugin-vue": "^6.1.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "sass": "^1.108.2",
+    "vite": "^8.4.1"
   }
 }
