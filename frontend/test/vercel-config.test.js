@@ -10,12 +10,6 @@ const workflowPath = path.join(repoRoot, '.github', 'workflows', 'deploy-fronten
 
 const config = JSON.parse(readFileSync(configPath, 'utf8'));
 
-function compileSpaRewrite(source) {
-  const match = source.match(/^\/:path\((.*)\)$/s);
-  assert.ok(match, `Unexpected SPA rewrite source: ${source}`);
-  return new RegExp(`^/${match[1]}$`);
-}
-
 function headerValue(source) {
   const entry = (config.headers || []).find((header) => header.source === source);
   assert.ok(entry, `Missing headers entry for ${source}`);
@@ -28,16 +22,23 @@ test('vercel.json builds the frontend workspace into frontend/dist', () => {
   assert.equal(config.installCommand, 'npm install');
 });
 
-test('SPA fallback matches app routes but not static assets or locales', () => {
-  const spaRewrite = (config.rewrites || []).find(
+test('SPA fallback only rewrites explicit app routes', () => {
+  const spaRewrites = (config.rewrites || []).filter(
     (rewrite) => rewrite.destination === '/index.html'
   );
-  assert.ok(spaRewrite, 'Expected an SPA fallback rewrite to /index.html');
 
-  const matches = compileSpaRewrite(spaRewrite.source);
+  assert.ok(spaRewrites.length > 0, 'Expected explicit SPA rewrites to /index.html');
+  assert.deepEqual(
+    spaRewrites.map((rewrite) => rewrite.source).sort(),
+    ['/dashboard', '/lessons']
+  );
 
-  for (const route of ['/lessons', '/dashboard', '/some/deep/route']) {
-    assert.ok(matches.test(route), `Expected ${route} to fall back to index.html`);
+  for (const rewrite of spaRewrites) {
+    assert.equal(
+      rewrite.source.includes('.*'),
+      false,
+      `${rewrite.source} must not be a catch-all rewrite`
+    );
   }
 
   for (const asset of [
@@ -51,7 +52,11 @@ test('SPA fallback matches app routes but not static assets or locales', () => {
     '/robots.txt',
     '/logo192.png',
   ]) {
-    assert.equal(matches.test(asset), false, `SPA fallback should not intercept ${asset}`);
+    assert.equal(
+      spaRewrites.some((rewrite) => rewrite.source === asset),
+      false,
+      `SPA fallback should not intercept ${asset}`
+    );
   }
 });
 

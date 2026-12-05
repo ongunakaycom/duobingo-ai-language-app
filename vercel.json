@@ -57,7 +57,11 @@
   ],
   "rewrites": [
     {
-      "source": "/:path((?!assets/|locales/|api/)(?!.*\\.(?:js|mjs|css|map|json|webmanifest|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|txt|xml)$).*)",
+      "source": "/lessons",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
       "destination": "/index.html"
     }
   ]
