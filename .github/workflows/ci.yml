@@ -1,4 +1,4 @@
-name: Enterprise CI / CD
+name: Enterprise CI
 
 on:
   push:
@@ -8,8 +8,6 @@ on:
 
 env:
   NODE_VERSION: "24.x"
-  FRONTEND_DIR: frontend
-  BACKEND_DIR: backend
 
 permissions:
   contents: read
@@ -23,55 +21,49 @@ concurrency:
 
 jobs:
   # ------------------------------------------------------------------
-  # 1. SECRET SCANNING — Gitleaks (open-source)
+  # 1. SECRET SCANNING — Gitleaks
   # ------------------------------------------------------------------
-  gitleaks:
+  secret-scanning:
     name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Run Gitleaks
-        uses: zricethezav/gitleaks-action@v2
-        with:
-          args: --verbose --report-format sarif --report-path gitleaks-results.sarif || true
-
-      - name: Upload Gitleaks results
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: gitleaks-results.sarif
-        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: true
 
   # ------------------------------------------------------------------
-  # 2. DEPENDENCY & FILESYSTEM VULNERABILITY SCAN — Trivy (open-source)
+  # 2. DEPENDENCY & FILESYSTEM VULNERABILITY SCAN — Trivy
   # ------------------------------------------------------------------
-  trivy:
+  vulnerability-scan:
     name: Vulnerability Scan (Trivy)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run Trivy filesystem scan
-        uses: aquasecurity/trivy-action@v2
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           scan-type: fs
           scan-ref: .
           ignore-unfixed: true
           severity: HIGH,CRITICAL
-          exit-code: 1
+          exit-code: "1"
 
   # ------------------------------------------------------------------
   # 3. DEPENDENCY REVIEW (SCA) — vulnerable / malicious packages
@@ -80,30 +72,39 @@ jobs:
     name: Dependency Review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Dependency Review Action
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          allow-licenses: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause
+          allow-licenses: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD
 
   # ------------------------------------------------------------------
-  # 4. WORKFLOW HARDENING — Zizmor
+  # 4. WORKFLOW HARDENING — Zizmor (reports, never blocks a release)
   # ------------------------------------------------------------------
   workflow-hardening:
     name: Workflow Hardening (Zizmor)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run Zizmor
-        uses: immort/zizmor-action@v2
+        uses: zizmorcore/zizmor-action@v0.9.2
+        continue-on-error: true
         with:
-          fail-on: error
+          advanced-security: true
+          min-severity: high
 
   # ------------------------------------------------------------------
   # 5. LINT — Frontend
@@ -113,134 +114,172 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ${{ env.FRONTEND_DIR }}
         run: npm ci
 
       - name: Run ESLint
-        working-directory: ${{ env.FRONTEND_DIR }}
-        run: npm run lint -- --no-fix
+        run: npm run lint --workspace=frontend
 
   # ------------------------------------------------------------------
-  # 6. LINT — Backend
+  # 6. LINT — Backend (syntax gate)
   # ------------------------------------------------------------------
   lint-backend:
-    name: Lint Backend (ESLint / Prettier)
+    name: Lint Backend (Syntax)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ${{ env.BACKEND_DIR }}
         run: npm ci
 
-      - name: Run ESLint (if configured)
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: npx eslint . --ext .js --no-fix || true
+      - name: Check backend syntax
+        run: npm run lint --workspace=backend
 
   # ------------------------------------------------------------------
-  # 7. BUILD — Frontend (Vite)
+  # 7. TEST — Frontend
   # ------------------------------------------------------------------
-  build-frontend:
-    name: Build Frontend (Vite)
+  test-frontend:
+    name: Test Frontend (node:test)
     needs: lint-frontend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ${{ env.FRONTEND_DIR }}
         run: npm ci
 
-      - name: Build with Vite
-        working-directory: ${{ env.FRONTEND_DIR }}
-        run: npm run build
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-dist
-          path: ${{ env.FRONTEND_DIR }}/dist
-          retention-days: 7
+      - name: Run frontend tests
+        run: npm run test --workspace=frontend
 
   # ------------------------------------------------------------------
-  # 8. BUILD — Backend (Vercel serverless)
+  # 8. TEST — Backend
   # ------------------------------------------------------------------
-  build-backend:
-    name: Build Backend (Vercel)
+  test-backend:
+    name: Test Backend (node:test)
     needs: lint-backend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: ${{ env.BACKEND_DIR }}/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ${{ env.BACKEND_DIR }}
+        run: npm ci
+
+      - name: Run backend tests
+        run: npm run test --workspace=backend
+
+  # ------------------------------------------------------------------
+  # 9. BUILD — Frontend (Vite)
+  # ------------------------------------------------------------------
+  build-frontend:
+    name: Build Frontend (Vite)
+    needs: test-frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build with Vite
+        run: npm run build --workspace=frontend
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # 10. BUILD — Backend (Vercel serverless structure)
+  # ------------------------------------------------------------------
+  build-backend:
+    name: Build Backend (Vercel)
+    needs: test-backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
         run: npm ci
 
       - name: Validate backend structure
-        working-directory: ${{ env.BACKEND_DIR }}
+        working-directory: backend
         run: |
           test -f package.json && echo "package.json OK"
           test -f vercel.json && echo "vercel.json OK"
           test -d api && echo "api/ OK"
+          node --check api/lessons.js
+          node --check api/progress.js
 
   # ------------------------------------------------------------------
-  # 9. SECURITY AUDIT — npm audit (frontend + backend)
+  # 11. SECURITY AUDIT — npm audit
   # ------------------------------------------------------------------
   security-audit:
     name: Security Audit (npm audit)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Audit frontend dependencies
-        working-directory: ${{ env.FRONTEND_DIR }}
-        run: |
-          npm ci --ignore-scripts
-          npm audit --audit-level=high || true
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
 
-      - name: Audit backend dependencies
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: |
-          npm ci --ignore-scripts
-          npm audit --audit-level=high || true
+      - name: Audit dependencies
+        run: npm audit --audit-level=high

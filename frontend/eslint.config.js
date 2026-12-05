@@ -16,6 +16,8 @@ export default [
         console: 'readonly',
         process: 'readonly',
         localStorage: 'readonly',
+        atob: 'readonly',
+        btoa: 'readonly',
         setTimeout: 'readonly',
         setInterval: 'readonly',
         clearTimeout: 'readonly',

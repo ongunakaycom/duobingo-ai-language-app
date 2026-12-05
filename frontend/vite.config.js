@@ -17,6 +17,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // Disable native CSS minification. lightningcss ships platform-specific
+    // binaries that are not always installed in Linux build containers; the
+    // remaining JS/CSS payload is still gzip-compressed by the host.
+    cssMinify: false,
     chunkSizeWarningLimit: 1500,
   },
 });

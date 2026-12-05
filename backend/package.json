@@ -8,16 +8,16 @@
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.13.1",
     "mongoose": "^8.11.0",
-    "sequelize": "^6.37.5",
     "serverless-http": "^3.2.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "name": "duolingo-vue-backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "lint": "node scripts/check-syntax.js",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",

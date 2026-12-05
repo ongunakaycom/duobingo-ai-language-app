@@ -1,4 +1,4 @@
-const connectDB = require("../api/database");
+const connectDB = require("./_lib/database");
 
 module.exports = async (req, res) => {
   try {
