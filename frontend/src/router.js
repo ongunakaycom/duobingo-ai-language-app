@@ -2,6 +2,12 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import Home from './views/Home.vue';
 import Lessons from './components/Lessons.vue';
+import VerifyEmail from './views/VerifyEmail.vue';
+
+function hasValidStoredToken() {
+  const token = localStorage.getItem('token');
+  return Boolean(token && token !== 'undefined' && token !== 'null');
+}
 
 const routes = [
   {
@@ -9,13 +15,17 @@ const routes = [
     name: 'Home',
     component: Home,
     beforeEnter: (to, from, next) => {
-      const isAuthenticated = !!localStorage.getItem('token');
-      if (isAuthenticated) {
+      if (hasValidStoredToken()) {
         next('/lessons'); // ✅ Login olduysa /lessons'a git
       } else {
         next();
       }
     },
+  },
+  {
+    path: '/verify-email',
+    name: 'VerifyEmail',
+    component: VerifyEmail,
   },
   {
     path: '/dashboard',
@@ -36,7 +46,7 @@ const router = createRouter({
 
 // Global auth guard
 router.beforeEach((to, from, next) => {
-  const isAuthenticated = !!localStorage.getItem('token');
+  const isAuthenticated = hasValidStoredToken();
   if (to.meta.requiresAuth && !isAuthenticated) {
     next('/');
   } else {

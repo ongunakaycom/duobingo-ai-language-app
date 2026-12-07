@@ -9,14 +9,14 @@
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![npm](https://img.shields.io/badge/npm-%5E11-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/)
 
-Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express backend runs as Vercel serverless functions backed by MongoDB and Google Gemini.
+Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express backend runs as Vercel serverless functions backed by MongoDB, Google Workspace SMTP, and Groq.
 
 ## Highlights
 
 - **Monorepo architecture** — one repository for frontend, backend, tests, and CI/CD.
 - **Multi-language UI** — English, Spanish, German, and Turkish locales.
-- **AI-powered feedback** — Gemini evaluates learner sentences with CEFR-aligned grammar feedback.
-- **JWT authentication** — bcrypt password hashing and protected progress endpoints.
+- **AI-powered feedback** — Groq evaluates learner sentences with CEFR-aligned grammar feedback.
+- **Mandatory email verification & JWT authentication** — bcrypt password hashing, Google Workspace SMTP verification tokens, and protected progress endpoints.
 - **Lesson & progress tracking** — lessons, XP, streaks, accuracy, and completed lessons persisted in MongoDB.
 - **Vector-based mistake memory** — similar past mistakes are retrieved with MongoDB Atlas Vector Search.
 - **Enterprise CI/CD** — linting, unit tests, builds, secret scanning, dependency review, vulnerability scanning, and Vercel deployments.
@@ -28,7 +28,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 |-------|------------|
 | Frontend | Vue 3, Vite 8, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
 | Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Serverless-http |
-| AI | Google Generative AI (Gemini) |
+| AI | Groq API (`llama-3.3-70b-versatile`) |
 | Database | MongoDB / MongoDB Atlas (Vector Search) |
 | Deployment | Vercel (frontend + serverless backend) |
 | CI/CD | GitHub Actions, Gitleaks, Trivy, Zizmor, Dependency Review, npm audit |
@@ -66,7 +66,7 @@ duobingo-monorepo/
 │   │   └── progress.js
 │   ├── middleware/
 │   ├── models/
-│   ├── services/ai/               # Gemini, schemas, vector search
+│   ├── services/ai/               # Groq client, schemas, vector search
 │   ├── scripts/                   # Seed + syntax check
 │   ├── test/                      # Backend unit tests (node:test)
 │   └── vercel.json
@@ -80,7 +80,7 @@ duobingo-monorepo/
 - **Node.js 24.x**
 - **npm >= 11**
 - A MongoDB connection string (local MongoDB or MongoDB Atlas)
-- A Google Gemini API key
+- A Groq API key
 - Vercel account (for deployment)
 
 ## Quick Start
@@ -111,16 +111,23 @@ VITE_API_BASE_URL=https://duolingo-vue-backend.vercel.app/api
 
 ### 3. Configure the backend
 
-Create `backend/.env`:
+Create `backend/.env` (see [`backend/.env.example`](backend/.env.example)):
 
 ```env
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET_KEY=your_long_random_secret
-GEMINI_API_KEY=your_google_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=noreply@yourdomain.com
+SMTP_PASS=your_google_workspace_app_password
+SMTP_FROM="Duobingo <noreply@yourdomain.com>"
+APP_VERIFY_URL=https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/#/verify-email
 ```
 
-> The backend reads `MONGO_URI`, `JWT_SECRET_KEY`, and `GEMINI_API_KEY`.
-> These names must match the variables configured in Vercel.
+> These variable names must match the environment variables configured in Vercel.
 
 ### 4. Run locally
 
@@ -215,12 +222,14 @@ Backend production URL: <https://duolingo-vue-backend.vercel.app>
 
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
-| `POST` | `/api/auth/signup` | Register a user and return a JWT | No |
-| `POST` | `/api/auth/login` | Authenticate and return a JWT | No |
+| `POST` | `/api/auth/signup` | Register an unverified user and send a verification email | No |
+| `POST` | `/api/auth/login` | Authenticate verified users and return a JWT | No |
+| `GET` / `POST` | `/api/auth/verify-email` | Verify an account using the email token | No |
+| `POST` | `/api/auth/resend-verification` | Resend a verification email (rate-limited) | No |
 | `GET` | `/api/lessons` | List lessons (`?lessonId=` for one lesson) | Optional |
 | `GET` | `/api/progress` | Fetch the current user's progress | Yes |
 | `POST` | `/api/progress` | Record XP, words, accuracy, and completed lesson | Yes |
-| `POST` | `/api/ai/evaluate-answer` | Evaluate a sentence with Gemini | Optional |
+| `POST` | `/api/ai/evaluate-answer` | Evaluate a sentence with Groq | Optional |
 
 Authenticated requests use:
 
@@ -235,7 +244,15 @@ Authorization: Bearer <jwt>
 | `VITE_API_BASE_URL` | Frontend | Yes | Base URL of the backend API |
 | `MONGO_URI` | Backend | Yes | MongoDB connection string |
 | `JWT_SECRET_KEY` | Backend | Yes | JWT signing and verification secret |
-| `GEMINI_API_KEY` | Backend | Yes | Google Generative AI API key |
+| `GROQ_API_KEY` | Backend | Yes | Groq API key |
+| `GROQ_MODEL` | Backend | No | Groq model ID (defaults to `llama-3.3-70b-versatile`) |
+| `SMTP_HOST` | Backend | Yes | Google Workspace SMTP host (`smtp.gmail.com`) |
+| `SMTP_PORT` | Backend | No | SMTP port (defaults to `587`) |
+| `SMTP_SECURE` | Backend | No | Use TLS (`true` for 465, `false` for 587) |
+| `SMTP_USER` | Backend | Yes | Google Workspace SMTP username |
+| `SMTP_PASS` | Backend | Yes | Google Workspace SMTP app password |
+| `SMTP_FROM` | Backend | Yes | Sender address shown on verification emails |
+| `APP_VERIFY_URL` | Backend | No | Frontend verification URL (defaults to production `/#/verify-email`) |
 
 ## Security
 

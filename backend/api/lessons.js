@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     await connectDB();
 
     // Opsiyonel auth — giriş yapmamış kullanıcı da liste görebilir
-    const decoded = optionalAuth(req);
+    const decoded = await optionalAuth(req);
     const userId = decoded?.userId || null;
 
     const { lessonId } = req.query;

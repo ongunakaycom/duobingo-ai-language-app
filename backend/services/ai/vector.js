@@ -1,6 +1,6 @@
 // services/ai/vector.js
 const mongoose = require('mongoose');
-const { embedText } = require('./gemini');
+const { embedText } = require('./embeddings');
 
 // Serverless için idempotent bağlantı
 async function ensureConnection() {

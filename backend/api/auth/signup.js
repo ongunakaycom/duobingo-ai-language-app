@@ -1,8 +1,8 @@
 const connectDB = require("../_lib/database")
-const jwt = require("jsonwebtoken");
 const User = require("../../models/User");
 const allowCors = require("../_utils/cors");
-
+const { registerUser } = require("../../services/auth/registration");
+const { sendAuthError } = require("./_errors");
 
 const handler = async (req, res) => {
   console.log("📥 Incoming signup request:", req.method);
@@ -11,39 +11,31 @@ const handler = async (req, res) => {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  const { email, password } = req.body;
-
-  if (!email?.trim() || !password?.trim()) {
-    return res.status(400).json({ error: "Email and password are required" });
-  }
+  const { email, password } = req.body || {};
 
   try {
     await connectDB();
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ error: "User already exists" });
-    }
-
-    const newUser = await User.create({ email, password });
-
-    const token = jwt.sign(
-      { userId: newUser._id, email: newUser.email },
-      process.env.JWT_SECRET_KEY,
-      { expiresIn: "1h" }
-    );
+    const { user } = await registerUser({
+      email,
+      password,
+      UserModel: User,
+    });
 
     return res.status(201).json({
-      message: "User created successfully",
-      token,
+      code: "EMAIL_VERIFICATION_PENDING",
+      message:
+        "Account created. Check your inbox and verify your email before signing in.",
+      requiresEmailVerification: true,
+      email: user.email,
       user: {
-        id: newUser._id,
-        email: newUser.email,
+        id: user._id,
+        email: user.email,
+        isEmailVerified: false,
       },
     });
   } catch (err) {
-    console.error("❌ Signup error:", err);
-    return res.status(500).json({ error: "Internal Server Error", message: err.message });
+    return sendAuthError(res, err, "Signup failed. Please try again.");
   }
 };
 

@@ -3,7 +3,7 @@
     <!-- Email -->
     <div class="login-form__field">
       <label for="login-email" class="login-form__label">
-        Email or Username
+        {{ t('auth_email_label') }}
       </label>
       <div class="login-form__input-wrap">
         <i class="bi bi-envelope login-form__icon"></i>
@@ -23,10 +23,10 @@
     <div class="login-form__field">
       <div class="login-form__label-row">
         <label for="login-password" class="login-form__label">
-          Password
+          {{ t('auth_password_label') }}
         </label>
         <a href="#" class="login-form__forgot" @click.prevent>
-          Forgot?
+          {{ t('auth_forgot_password') }}
         </a>
       </div>
       <div class="login-form__input-wrap">
@@ -43,7 +43,7 @@
         <button
           type="button"
           class="login-form__toggle-password"
-          :aria-label="showPassword ? 'Hide password' : 'Show password'"
+          :aria-label="showPassword ? t('auth_hide_password') : t('auth_show_password')"
           @click="showPassword = !showPassword"
         >
           <i :class="['bi', showPassword ? 'bi-eye-slash' : 'bi-eye']"></i>
@@ -51,10 +51,28 @@
       </div>
     </div>
 
+    <!-- Status -->
+    <div v-if="statusMessage" class="login-form__status" role="status">
+      {{ statusMessage }}
+    </div>
+
     <!-- Error -->
-    <div v-if="error" class="login-form__error">
+    <div v-if="error" class="login-form__error" role="alert">
       {{ error }}
     </div>
+
+    <!-- Resend Verification -->
+    <TactileButton
+      v-if="showResend"
+      type="button"
+      variant="secondary"
+      size="md"
+      block
+      :disabled="resending || !email.trim()"
+      @click="handleResend"
+    >
+      {{ resending ? t('auth_verification_resending') : t('auth_verification_resend') }}
+    </TactileButton>
 
     <!-- Submit -->
     <TactileButton
@@ -65,8 +83,8 @@
       :disabled="loading"
     >
       {{ loading
-          ? (isLoginMode ? 'Logging in...' : 'Creating account...')
-          : (isLoginMode ? 'Login' : 'Create Account') }}
+          ? (isLoginMode ? t('auth_logging_in') : t('auth_creating_account'))
+          : (isLoginMode ? t('auth_login') : t('auth_signup')) }}
     </TactileButton>
 
     <!-- Secondary -->
@@ -77,30 +95,36 @@
       block
       @click="$emit('toggle-mode')"
     >
-      {{ isLoginMode ? "I don't have an account" : 'I already have an account' }}
+      {{ isLoginMode ? t('auth_toggle_to_signup') : t('auth_toggle_to_login') }}
     </TactileButton>
 
     <!-- Terms -->
     <p class="login-form__terms">
-      By signing in, you agree to DuoBingo's
-      <a href="#" @click.prevent>Terms</a> &
-      <a href="#" @click.prevent>Privacy</a>.
+      {{ t('auth_terms_prefix') }}
+      <a href="#" @click.prevent>Terms</a> {{ t('auth_terms_and') }}
+      <a href="#" @click.prevent>Privacy</a>{{ t('auth_terms_suffix') }}
     </p>
   </form>
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import TactileButton from '@/components/ui/TactileButton.vue';
+
+const { t } = useI18n();
 
 const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  statusMessage: { type: String, default: '' },
+  showResend: { type: Boolean, default: false },
+  resending: { type: Boolean, default: false },
   initialEmail: { type: String, default: '' },
   isLoginMode: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['submit', 'toggle-mode']);
+const emit = defineEmits(['submit', 'toggle-mode', 'resend-verification']);
 
 const email = ref(props.initialEmail);
 const password = ref('');
@@ -108,6 +132,10 @@ const showPassword = ref(false);
 
 function handleSubmit() {
   emit('submit', { email: email.value, password: password.value });
+}
+
+function handleResend() {
+  emit('resend-verification', email.value);
 }
 </script>
 
@@ -217,8 +245,19 @@ function handleSubmit() {
 }
 
 /* =============================
- * Error
+ * Status & Error
  * ============================= */
+.login-form__status {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background-color: rgba(88, 204, 2, 0.12);
+  border: 1px solid rgba(88, 204, 2, 0.3);
+  border-radius: var(--radius-md, 12px);
+  color: var(--color-primary-dark, #46a302);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: var(--font-weight-semibold, 600);
+  overflow-wrap: break-word;
+}
+
 .login-form__error {
   padding: var(--space-3, 12px) var(--space-4, 16px);
   background-color: rgba(255, 75, 75, 0.1);
@@ -227,6 +266,7 @@ function handleSubmit() {
   color: var(--color-error);
   font-size: var(--font-size-sm, 14px);
   font-weight: var(--font-weight-medium, 500);
+  overflow-wrap: break-word;
 }
 
 /* =============================

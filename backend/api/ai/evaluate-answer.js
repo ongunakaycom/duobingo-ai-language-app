@@ -1,5 +1,5 @@
 // api/ai/evaluate-answer.js
-const { callGeminiJSON } = require('../../services/ai/gemini');
+const { callGroqJSON } = require('../../services/ai/groq');
 const { EvaluationSchema, validate } = require('../../services/ai/schemas');
 const { logMistake, findSimilarMistakes } = require('../../services/ai/vector');
 const { optionalAuth } = require('../../middleware/requireAuth');
@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const decoded = optionalAuth(req);
+    const decoded = await optionalAuth(req);
     const userId = decoded?.userId || 'anonymous';
 
     const { sentence, targetRule = 'general' } = req.body || {};
@@ -25,7 +25,12 @@ module.exports = async function handler(req, res) {
 
     let pastMistakes = [];
     if (userId !== 'anonymous') {
-      pastMistakes = await findSimilarMistakes(userId, sentence, 5);
+      try {
+        pastMistakes = await findSimilarMistakes(userId, sentence, 5);
+      } catch (error) {
+        console.warn('[evaluate-answer] vector search skipped:', error.message);
+        pastMistakes = [];
+      }
     }
 
     const system = `You are a strict but encouraging CEFR-aligned language tutor.
@@ -52,7 +57,7 @@ Relevant past mistakes: ${
 
 Evaluate now.`;
 
-    const raw = await callGeminiJSON({
+    const raw = await callGroqJSON({
       system,
       user: userPrompt,
       temperature: 0.3,

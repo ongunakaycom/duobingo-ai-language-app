@@ -66,6 +66,9 @@ axiosInstance.interceptors.response.use(
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';
       }
+    } else if (status === 403 && err?.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
     }
 
     return Promise.reject(err);
@@ -77,21 +80,35 @@ axiosInstance.interceptors.response.use(
 // =============================
 const signUp = (email, password) =>
   axiosInstance.post('/auth/signup', { email, password }).then((res) => {
-    localStorage.setItem('token', res.data.token);
-    if (res.data.user) {
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+    if (res.data?.token) {
+      localStorage.setItem('token', res.data.token);
+      if (res.data.user) {
+        localStorage.setItem('user', JSON.stringify(res.data.user));
+      }
     }
     return res.data;
   });
 
 const login = (email, password) =>
   axiosInstance.post('/auth/login', { email, password }).then((res) => {
-    localStorage.setItem('token', res.data.token);
-    if (res.data.user) {
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+    if (res.data?.token) {
+      localStorage.setItem('token', res.data.token);
+      if (res.data.user) {
+        localStorage.setItem('user', JSON.stringify(res.data.user));
+      }
     }
     return res.data;
   });
+
+const verifyEmail = (token) =>
+  axiosInstance
+    .get('/auth/verify-email', { params: { token } })
+    .then((res) => res.data);
+
+const resendVerification = (email) =>
+  axiosInstance
+    .post('/auth/resend-verification', { email })
+    .then((res) => res.data);
 
 // =============================
 // AI API
@@ -125,6 +142,8 @@ export {
   axiosInstance,
   signUp,
   login,
+  verifyEmail,
+  resendVerification,
   evaluateAnswer,
   lessonsApi,
   progressApi,
