@@ -27,7 +27,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | Layer | Technology |
 |-------|------------|
 | Frontend | Vue 3, Vite 8, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
-| Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Serverless-http |
+| Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Nodemailer, Serverless-http |
 | AI | Groq API (`llama-3.3-70b-versatile`) |
 | Database | MongoDB / MongoDB Atlas (Vector Search) |
 | Deployment | Vercel (frontend + serverless backend) |
@@ -47,7 +47,7 @@ duobingo-monorepo/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/            # Landing, lessons, dashboard, UI
-│   │   ├── views/                 # Route-level views
+│   │   ├── views/                 # Route-level views (Home, VerifyEmail)
 │   │   ├── store/                 # Pinia stores
 │   │   ├── locales/               # i18n messages
 │   │   ├── axios.js               # API client + JWT interceptor
@@ -66,9 +66,13 @@ duobingo-monorepo/
 │   │   └── progress.js
 │   ├── middleware/
 │   ├── models/
-│   ├── services/ai/               # Groq client, schemas, vector search
+│   ├── services/
+│   │   ├── ai/                    # Groq client, schemas, embeddings, vector search
+│   │   ├── auth/                  # Registration, login, email verification, resend
+│   │   └── email/                 # Google Workspace SMTP mailer (nodemailer)
 │   ├── scripts/                   # Seed + syntax check
 │   ├── test/                      # Backend unit tests (node:test)
+│   ├── .env.example               # Backend environment variable template
 │   └── vercel.json
 ├── package.json                   # Workspace root
 ├── package-lock.json              # Single lockfile used by CI
@@ -81,6 +85,7 @@ duobingo-monorepo/
 - **npm >= 11**
 - A MongoDB connection string (local MongoDB or MongoDB Atlas)
 - A Groq API key
+- Google Workspace SMTP credentials (e.g. an App Password) for email verification
 - Vercel account (for deployment)
 
 ## Quick Start
@@ -171,10 +176,11 @@ npm run test --workspace=frontend
 
 Current coverage includes:
 
-- Backend authorization middleware (`requireAuth`, `optionalAuth`)
+- Backend authorization middleware (`requireAuth`, `authMiddleware`, `optionalAuth`) enforcing `isEmailVerified`
+- Email verification flow (CSPRNG token hashing, signup, `403 EMAIL_NOT_VERIFIED` login block, verification, rate-limited resend, SMTP config)
+- Groq AI evaluation client (`callGroqJSON`), strict Zod schema validation, and deterministic local embeddings
 - CORS wrapper preflight and normal request handling
-- AI evaluation schema validation (Zod)
-- Frontend language store initialization and persistence
+- Frontend language store, locale parity (`en`, `es`, `de`, `tr`), Vercel config, and auth/verification UI & router checks
 
 ## CI/CD Pipeline
 
@@ -187,7 +193,7 @@ Every push and pull request to `main` runs **Enterprise CI**:
 | Dependency Review | Blocks vulnerable or disallowed licenses in pull requests |
 | Workflow Hardening (Zizmor) | Audits GitHub Actions workflows for security issues |
 | Lint Frontend / Backend | ESLint and a full backend syntax gate |
-| Test Frontend / Backend | 14 unit tests across both workspaces |
+| Test Frontend / Backend | 52 unit tests across both workspaces (39 backend, 13 frontend) |
 | Build Frontend / Backend | Vite production build and Vercel structure validation |
 | Security Audit | `npm audit --audit-level=high` across the workspace |
 
@@ -253,9 +259,12 @@ Authorization: Bearer <jwt>
 | `SMTP_PASS` | Backend | Yes | Google Workspace SMTP app password |
 | `SMTP_FROM` | Backend | Yes | Sender address shown on verification emails |
 | `APP_VERIFY_URL` | Backend | No | Frontend verification URL (defaults to production `/#/verify-email`) |
+| `EMAIL_VERIFICATION_TTL_HOURS` | Backend | No | Verification token lifetime in hours (defaults to `24`) |
 
 ## Security
 
+- Accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`) and protected API access.
+- Verification tokens are generated with a CSPRNG, stored as SHA-256 hashes, and expire automatically.
 - JWT tokens expire after one hour.
 - Passwords are hashed with bcrypt (cost factor 10).
 - CORS is restricted to the production frontend origin.
