@@ -32,3 +32,8 @@ coverage/
 # Cache
 .cache/
 project_file_structure.txt
+
+.vercel
+.env*
+
+!.env.example

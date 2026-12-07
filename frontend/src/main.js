@@ -12,12 +12,14 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 
 import en from './locales/en.json';
 import es from './locales/es.json';
+import de from './locales/de.json';
+import tr from './locales/tr.json';
 
 const i18n = createI18n({
   legacy: false,
   locale: localStorage.getItem('lang') || 'en',
   fallbackLocale: 'en',
-  messages: { en, es },
+  messages: { en, es, de, tr },
 });
 
 const app = createApp(App);

@@ -5,8 +5,22 @@ const bcrypt = require('bcryptjs');
 const userSchema = mongoose.models.User?.schema || new mongoose.Schema(
   {
     username: { type: String, unique: true, sparse: true }, // optional
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: true }
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true },
+
+    // Email verification — accounts start unverified and cannot log in until
+    // the token delivered over SMTP is consumed.
+    isEmailVerified: { type: Boolean, default: false, index: true },
+    emailVerificationTokenHash: {
+      type: String,
+      default: null,
+      index: true,
+      // Only documents with a token are indexed. The unique/sparse pair keeps
+      // many verified users (token = null) from colliding.
+      sparse: true,
+    },
+    emailVerificationExpires: { type: Date, default: null },
+    emailVerificationLastSentAt: { type: Date, default: null }
   },
   { timestamps: true } // optional: adds createdAt & updatedAt
 );

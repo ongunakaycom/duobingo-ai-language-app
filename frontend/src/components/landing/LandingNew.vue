@@ -20,10 +20,14 @@
             <LoginForm
               :loading="isLoading"
               :error="error"
+              :status-message="statusMessage"
+              :show-resend="showResendVerification"
+              :resending="resendingVerification"
               :initial-email="email"
               :is-login-mode="isLoginMode"
               @submit="handleLogin"
               @toggle-mode="toggleMode"
+              @resend-verification="handleResendVerification"
             />
           </div>
         </div>
@@ -89,7 +93,7 @@
 </template>
 
 <script>
-import { login, signUp } from '@/axios';
+import { login, signUp, resendVerification } from '@/axios';
 
 import LoginHero from '@/components/login/LoginHero.vue';
 import LoginForm from '@/components/login/LoginForm.vue';
@@ -113,6 +117,10 @@ export default {
       isLoginMode: true,
       isLoading: false,
       error: '',
+      statusMessage: '',
+      showResendVerification: false,
+      resendingVerification: false,
+      pendingEmail: '',
 
       // Feature cards
       features: [
@@ -172,29 +180,80 @@ export default {
     toggleMode() {
       this.isLoginMode = !this.isLoginMode;
       this.error = '';
+      this.statusMessage = '';
+      this.showResendVerification = false;
     },
 
     async handleLogin({ email, password }) {
       this.isLoading = true;
       this.error = '';
+      this.statusMessage = '';
+      this.showResendVerification = false;
 
       try {
         const fn = this.isLoginMode ? login : signUp;
-        const { token } = await fn(email, password);
+        const data = await fn(email, password);
 
-        if (token) {
-          localStorage.setItem('token', token);
+        if (data?.token) {
+          localStorage.setItem('token', data.token);
           setTimeout(() => {
             this.$router.push('/lessons');
           }, 800);
+          return;
+        }
+
+        if (data?.requiresEmailVerification || !this.isLoginMode) {
+          this.pendingEmail = data?.email || email;
+          this.statusMessage = this.$t('auth_verification_pending');
+          this.showResendVerification = true;
+          this.isLoginMode = true;
         }
       } catch (err) {
-        this.error =
-          err?.response?.data?.error ||
-          err?.response?.data?.message ||
-          'Authentication failed';
+        const status = err?.response?.status;
+        const code = err?.response?.data?.code || err?.response?.data?.error;
+
+        if (status === 403 && code === 'EMAIL_NOT_VERIFIED') {
+          this.error = this.$t('auth_email_not_verified');
+          this.pendingEmail = err?.response?.data?.email || email;
+          this.showResendVerification = true;
+        } else if (status === 401) {
+          this.error =
+            err?.response?.data?.message ||
+            err?.response?.data?.error ||
+            this.$t('auth_invalid_credentials');
+        } else {
+          this.error =
+            err?.response?.data?.message ||
+            err?.response?.data?.error ||
+            this.$t('auth_generic_error');
+        }
       } finally {
         this.isLoading = false;
+      }
+    },
+
+    async handleResendVerification(emailFromForm) {
+      const targetEmail = (emailFromForm || this.pendingEmail || '').trim();
+      if (!targetEmail) return;
+
+      this.resendingVerification = true;
+      this.error = '';
+      this.statusMessage = '';
+
+      try {
+        await resendVerification(targetEmail);
+        this.statusMessage = this.$t('auth_verification_email_sent');
+      } catch (err) {
+        if (err?.response?.status === 429) {
+          this.error = this.$t('auth_verification_rate_limited');
+        } else {
+          this.error =
+            err?.response?.data?.message ||
+            err?.response?.data?.error ||
+            this.$t('auth_generic_error');
+        }
+      } finally {
+        this.resendingVerification = false;
       }
     },
   },

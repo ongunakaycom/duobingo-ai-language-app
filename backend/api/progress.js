@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
     // =============================
     // Auth — /progress always requires a valid token
     // =============================
-    const decoded = requireAuth(req, res);
+    const decoded = await requireAuth(req, res);
     if (!decoded) return; // requireAuth already sent the response
 
     const userId = decoded.userId;
