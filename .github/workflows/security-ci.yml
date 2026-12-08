@@ -1,0 +1,58 @@
+# Lightweight self-hosted CI: our own security + quality checks on GitHub's
+# free runners. No third-party security services involved.
+name: Security CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  secret-scan:
+    name: Secret scan (tracked files)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scan tracked files for committed secrets
+        run: node scripts/ci/scan-secrets.js
+
+  backend:
+    name: Backend (tests + audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install workspaces
+        run: npm ci
+      - name: Syntax check
+        run: npm run lint --workspace=backend
+      - name: Unit tests
+        run: npm test --workspace=backend
+      - name: Dependency audit (prod, high+)
+        run: npm audit --workspace=backend --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend (lint + build + audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install workspaces
+        run: npm ci
+      - name: Lint
+        run: npm run lint --workspace=frontend
+      - name: Build
+        run: npm run build --workspace=frontend
+      - name: Dependency audit (prod, high+)
+        run: npm audit --workspace=frontend --omit=dev --audit-level=high
