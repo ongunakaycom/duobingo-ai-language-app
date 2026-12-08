@@ -1,5 +1,6 @@
 # Duobingo — AI-Powered Language Learning App
 
+[![Security CI](https://github.com/ongunakaycom/duobingo-ai-language-app/actions/workflows/security-ci.yml/badge.svg)](https://github.com/ongunakaycom/duobingo-ai-language-app/actions/workflows/security-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -7,20 +8,21 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-4EA94B?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![npm](https://img.shields.io/badge/npm-%5E11-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/)
 
-Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express backend runs as Vercel serverless functions backed by MongoDB, Gmail API, and Groq.
+Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express-style backend runs as Vercel serverless functions backed by MongoDB, Gmail API, and Groq.
+
+**Live:** [App](https://duobingo-is-a-duolingo-inspired-web-application.vercel.app) · [API](https://duolingo-vue-backend.vercel.app/api/testConnection)
 
 ## Highlights
 
-- **Monorepo architecture** — one repository for frontend, backend, tests, and CI/CD.
-- **Multi-language UI** — English, Spanish, German, and Turkish locales.
-- **AI-powered feedback** — Groq evaluates learner sentences with CEFR-aligned grammar feedback.
-- **Mandatory email verification & JWT authentication** — bcrypt password hashing, Gmail API verification messages, and protected progress endpoints. Accounts created before the verification cutover remain verified.
+- **Multi-language UI** — English, Spanish, German, and Turkish locales with full parity checks in CI.
+- **AI-powered feedback** — Groq (`llama-3.3-70b-versatile`) evaluates learner sentences with CEFR-aligned grammar feedback, validated by strict Zod schemas.
+- **Mandatory email verification** — new signups receive a verification email sent through the **Gmail API** (OAuth `gmail.send`, lazily refreshed access tokens, per-invocation caching). Login returns `403 EMAIL_NOT_VERIFIED` until the account is confirmed.
+- **Zero-friction legacy migration** — accounts created before the verification cutover are grandfathered and flipped to verified in a one-way, idempotent migration on the first database connection. Nobody has to re-verify.
 - **Lesson & progress tracking** — lessons, XP, streaks, accuracy, and completed lessons persisted in MongoDB.
-- **Vector-based mistake memory** — similar past mistakes are retrieved with MongoDB Atlas Vector Search.
-- **Enterprise CI/CD** — linting, unit tests, builds, secret scanning, dependency review, vulnerability scanning, and Vercel deployments.
-- **Zero known npm vulnerabilities** — `npm audit` is clean for the workspace lockfile.
+- **Vector-based mistake memory** — similar past mistakes are retrieved with MongoDB Atlas Vector Search and injected into the AI prompt.
+- **Self-built security CI** — a dependency-free secret scanner plus tests, lint, build, and `npm audit` gates on GitHub's own runners. No third-party security bots.
+- **Zero known npm vulnerabilities** — `npm audit` is clean across the workspace lockfile.
 
 ## Technology Stack
 
@@ -29,51 +31,84 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | Frontend | Vue 3, Vite 8, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
 | Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Gmail API OAuth, Serverless-http |
 | AI | Groq API (`llama-3.3-70b-versatile`) |
+| Email | Gmail API (`gmail.send` OAuth scope) |
 | Database | MongoDB / MongoDB Atlas (Vector Search) |
-| Deployment | Vercel (frontend + serverless backend) |
-| CI/CD | GitHub Actions, Gitleaks, Trivy, Zizmor, Dependency Review, npm audit |
+| Deployment | Vercel — frontend from this repo, backend from [duolingo-vue-backend](https://github.com/ongunakaycom/duolingo-vue-backend) |
+| CI/CD | GitHub Actions (secret scanning, tests, lint, build, npm audit) |
 | Package manager | npm workspaces |
+
+## Architecture
+
+```text
+┌────────────────────────────┐        ┌─────────────────────────────────────┐
+│  Vue 3 SPA (this repo)     │  HTTPS │  Vercel Serverless (backend repo)   │
+│  duobingo-ai-language-app  ├───────►│  duolingo-vue-backend               │
+│  Pinia · Vue I18n · Axios  │  JWT   │  9 functions: auth / lessons /      │
+└────────────────────────────┘        │  progress / ai                      │
+                                      └───────┬───────────┬─────────────────┘
+                                              │           │
+                                    ┌─────────▼──┐   ┌────▼──────────────┐
+                                    │ MongoDB    │   │ Groq (LLM)        │
+                                    │ Atlas      │   │ Gmail API (mail)  │
+                                    └────────────┘   └───────────────────┘
+```
+
+Every push to `main` triggers two GitHub-integrated Vercel deployments: the SPA from this repository and the API from the backend repository (`backend/` here is kept in sync with it). No manual deploy steps.
+
+## Email Verification Flow
+
+```text
+signup → 32-byte CSPRNG token → SHA-256 hash stored on the user
+       → Gmail API verification link (24h TTL, 60s resend cooldown)
+login  → unverified? → 403 EMAIL_NOT_VERIFIED
+       → verified?  → JWT (1h expiry)
+verify-email (GET link / POST token) → isEmailVerified = true
+```
+
+Legacy accounts (created before the cutover timestamp baked into
+`services/auth/legacyAccount.js`) are migrated to verified on the first DB
+connection — one `$updateMany`, idempotent, zero user action required.
 
 ## Repository Structure
 
 ```text
 duobingo-monorepo/
 ├── .github/
-│   ├── workflows/
-│   │   ├── ci.yml                 # Lint, test, build, security gates
-│   │   ├── deploy-frontend.yml    # Frontend production deployment
-│   │   └── deploy-backend.yml     # Backend production deployment
-│   └── dependabot.yml
+│   └── workflows/
+│       └── security-ci.yml        # Secret scan, lint, tests, build, npm audit
+├── scripts/
+│   └── ci/
+│       └── scan-secrets.js        # Zero-dependency secret scanner (used by CI)
 ├── frontend/
 │   ├── src/
 │   │   ├── components/            # Landing, lessons, dashboard, UI
 │   │   ├── views/                 # Route-level views (Home, VerifyEmail)
 │   │   ├── store/                 # Pinia stores
-│   │   ├── locales/               # i18n messages
+│   │   ├── locales/               # i18n messages (en, es, de, tr)
 │   │   ├── axios.js               # API client + JWT interceptor
 │   │   ├── router.js
 │   │   └── main.js
 │   ├── test/                      # Frontend unit tests (node:test)
 │   ├── eslint.config.js
 │   └── vite.config.js
-├── backend/
+├── backend/                       # Kept in sync with duolingo-vue-backend
 │   ├── api/                       # Vercel serverless handlers
-│   │   ├── auth/
-│   │   ├── ai/
-│   │   ├── _lib/
-│   │   ├── _utils/
+│   │   ├── auth/                  # signup, login, verify-email, resend-verification
+│   │   ├── ai/                    # evaluate-answer
+│   │   ├── _lib/                  # Private helpers (non-routable)
+│   │   ├── _utils/                # CORS wrapper
 │   │   ├── lessons.js
 │   │   └── progress.js
 │   ├── middleware/
-│   ├── models/
+│   ├── models/                    # User, Lesson, Progress
 │   ├── services/
-│   │   ├── ai/                    # Groq client, schemas, embeddings, vector search
-│   │   ├── auth/                  # Registration, login, email verification, resend
+│   │   ├── ai/                    # Groq client, Zod schemas, embeddings, vector search
+│   │   ├── auth/                  # Registration, login, verification, legacy migration
 │   │   └── email/                 # Gmail API OAuth mailer
-│   ├── scripts/                   # Seed + syntax check
+│   ├── scripts/                   # Seed + syntax gate
 │   ├── test/                      # Backend unit tests (node:test)
 │   ├── .env.example               # Backend environment variable template
-│   └── vercel.json
+│   └── vercel.json                # Global CORS headers
 ├── package.json                   # Workspace root
 ├── package-lock.json              # Single lockfile used by CI
 └── vercel.json                    # Frontend production build config
@@ -81,10 +116,9 @@ duobingo-monorepo/
 
 ## Prerequisites
 
-- **Node.js 24.x**
-- **npm >= 11**
+- **Node.js 24.x** and **npm >= 11**
 - A MongoDB connection string (local MongoDB or MongoDB Atlas)
-- A Groq API key
+- A Groq API key ([console.groq.com](https://console.groq.com))
 - Google OAuth client credentials and a Gmail API refresh token with the `gmail.send` scope
 - Vercel account (for deployment)
 
@@ -133,7 +167,7 @@ APP_VERIFY_URL=https://duobingo-is-a-duolingo-inspired-web-application.vercel.ap
 
 > These variable names must match the environment variables configured in Vercel.
 
-For Gmail API mail delivery, enable the Gmail API in the Google Cloud project and authorize the Workspace sender with the `https://www.googleapis.com/auth/gmail.send` scope. Create the refresh token using the OAuth web client, then add all `GMAIL_*` variables to the **backend Vercel project**. Keep the OAuth client secret and refresh token out of Git.
+For Gmail API mail delivery, enable the Gmail API in the Google Cloud project and authorize the sender with the `https://www.googleapis.com/auth/gmail.send` scope. Create the refresh token using the OAuth web client, then add all `GMAIL_*` variables to the **backend Vercel project**. Keep the OAuth client secret and refresh token out of Git — the secret scanner in CI will fail the build if one leaks.
 
 ### 4. Run locally
 
@@ -165,10 +199,11 @@ node scripts/seed-lessons.js
 | `npm run lint --workspace=backend` | Syntax gate for every backend file |
 | `npm run test --workspace=frontend` | Frontend unit tests |
 | `npm run test --workspace=backend` | Backend unit tests |
+| `node scripts/ci/scan-secrets.js` | Run the secret scanner locally |
 
 ## Testing
 
-Both workspaces use Node's built-in test runner — no extra test framework required.
+Both workspaces use Node's built-in test runner — no extra test framework required. **52 tests total (39 backend, 13 frontend), all green in CI.**
 
 ```bash
 npm run test --workspace=backend
@@ -179,51 +214,51 @@ Current coverage includes:
 
 - Backend authorization middleware (`requireAuth`, `authMiddleware`, `optionalAuth`) enforcing `isEmailVerified`
 - Email verification flow (CSPRNG token hashing, signup, `403 EMAIL_NOT_VERIFIED` login block, verification, rate-limited resend, Gmail API OAuth)
+- Legacy account grandfathering (`isLegacyAccount` + idempotent DB migration)
 - Groq AI evaluation client (`callGroqJSON`), strict Zod schema validation, and deterministic local embeddings
 - CORS wrapper preflight and normal request handling
 - Frontend language store, locale parity (`en`, `es`, `de`, `tr`), Vercel config, and auth/verification UI & router checks
 
 ## CI/CD Pipeline
 
-Every push and pull request to `main` runs **Enterprise CI**:
+Every push and pull request to `main` runs **Security CI** on GitHub's free
+Ubuntu runners — entirely self-built, no third-party security services:
 
 | Job | Purpose |
 |-----|---------|
-| Secret Scanning (Gitleaks) | Blocks committed credentials and API keys |
-| Vulnerability Scan (Trivy) | Scans the filesystem and lockfiles for HIGH/CRITICAL CVEs |
-| Dependency Review | Blocks vulnerable or disallowed licenses in pull requests |
-| Workflow Hardening (Zizmor) | Audits GitHub Actions workflows for security issues |
+| Secret scan | Custom zero-dependency scanner blocks committed credentials (API keys, private keys, DB URIs, assigned secrets) with placeholder allowlisting |
 | Lint Frontend / Backend | ESLint and a full backend syntax gate |
 | Test Frontend / Backend | 52 unit tests across both workspaces (39 backend, 13 frontend) |
-| Build Frontend / Backend | Vite production build and Vercel structure validation |
-| Security Audit | `npm audit --audit-level=high` across the workspace |
+| Build Frontend | Vite production build |
+| Security Audit | `npm audit --omit=dev --audit-level=high` on both workspaces |
 
-Deployment workflows run on pushes to `main` and on manual dispatch.
+The scanner is [scripts/ci/scan-secrets.js](scripts/ci/scan-secrets.js) — run it locally anytime:
 
-### Required GitHub Secrets
+```bash
+node scripts/ci/scan-secrets.js
+```
 
-| Secret | Description |
-|--------|-------------|
-| `VERCEL_TOKEN` | Vercel access token used by the CLI |
-| `VERCEL_ORG_ID` | Vercel team/org ID |
-| `VERCEL_PROJECT_ID_FRONTEND` | Frontend project ID |
-| `VERCEL_PROJECT_ID_BACKEND` | Backend project ID |
+### Deployment
 
-If deployment credentials are not configured, the deploy workflows emit a warning and skip the Vercel step instead of failing the pipeline.
+Deployments are fully GitHub-integrated — push to `main` and Vercel does the rest:
 
-### Manual Deployment
+| Artifact | Repository | Vercel project | Trigger |
+|----------|-----------|----------------|---------|
+| Frontend SPA | `duobingo-ai-language-app` (this repo) | `duobingo-is-a-duolingo-inspired-web-application` | push to `main` |
+| Backend API | `duolingo-vue-backend` | `duolingo-vue-backend` | push to `main` |
+
+Keep `backend/` in this monorepo and the backend repository in sync (the
+backend repo is the deployed source of truth for the API).
+
+Manual deployment, if ever needed:
 
 ```bash
 # Frontend (from repository root)
 npx vercel deploy --prod
 
-# Backend
-cd backend
+# Backend (from the backend repository)
 npx vercel deploy --prod
 ```
-
-Frontend production URL: <https://duobingo-is-a-duolingo-inspired-web-application.vercel.app>  
-Backend production URL: <https://duolingo-vue-backend.vercel.app>
 
 ## API Overview
 
@@ -232,11 +267,12 @@ Backend production URL: <https://duolingo-vue-backend.vercel.app>
 | `POST` | `/api/auth/signup` | Register an unverified user and send a verification email | No |
 | `POST` | `/api/auth/login` | Authenticate verified users and return a JWT | No |
 | `GET` / `POST` | `/api/auth/verify-email` | Verify an account using the email token | No |
-| `POST` | `/api/auth/resend-verification` | Resend a verification email (rate-limited) | No |
+| `POST` | `/api/auth/resend-verification` | Resend a verification email (60s cooldown) | No |
 | `GET` | `/api/lessons` | List lessons (`?lessonId=` for one lesson) | Optional |
 | `GET` | `/api/progress` | Fetch the current user's progress | Yes |
 | `POST` | `/api/progress` | Record XP, words, accuracy, and completed lesson | Yes |
 | `POST` | `/api/ai/evaluate-answer` | Evaluate a sentence with Groq | Optional |
+| `GET` | `/api/testConnection` | MongoDB health check | No |
 
 Authenticated requests use:
 
@@ -253,23 +289,25 @@ Authorization: Bearer <jwt>
 | `JWT_SECRET_KEY` | Backend | Yes | JWT signing and verification secret |
 | `GROQ_API_KEY` | Backend | Yes | Groq API key |
 | `GROQ_MODEL` | Backend | No | Groq model ID (defaults to `llama-3.3-70b-versatile`) |
+| `GROQ_API_URL` | Backend | No | Groq API endpoint override |
 | `GMAIL_CLIENT_ID` | Backend | Yes | Google OAuth web client ID with Gmail API access |
 | `GMAIL_CLIENT_SECRET` | Backend | Yes | Google OAuth client secret |
 | `GMAIL_REFRESH_TOKEN` | Backend | Yes | Refresh token authorized for the `gmail.send` scope |
-| `GMAIL_SENDER` | Backend | Yes | Workspace mailbox used as the sender |
+| `GMAIL_SENDER` | Backend | Yes | Mailbox used as the sender |
 | `GMAIL_FROM_NAME` | Backend | No | Sender display name (defaults to `Duobingo`) |
 | `APP_VERIFY_URL` | Backend | No | Frontend verification URL (defaults to production `/#/verify-email`) |
 | `EMAIL_VERIFICATION_TTL_HOURS` | Backend | No | Verification token lifetime in hours (defaults to `24`) |
+| `EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS` | Backend | No | Resend cooldown (defaults to `60`) |
 
 ## Security
 
-- New accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`) and protected API access. Accounts created before the verification cutover are grandfathered and migrated to verified status on database connection.
-- Verification tokens are generated with a CSPRNG, stored as SHA-256 hashes, and expire automatically.
+- New accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`) and protected API access. Accounts created before the verification cutover are grandfathered and migrated to verified status on the first database connection.
+- Verification tokens are generated with a CSPRNG, stored as SHA-256 hashes, and expire automatically (24h default).
 - JWT tokens expire after one hour.
 - Passwords are hashed with bcrypt (cost factor 10).
 - CORS is restricted to the production frontend origin.
-- Gitleaks, Trivy, Dependency Review, Zizmor, and `npm audit` run in CI.
-- Never commit `.env` files or real credentials.
+- A self-built secret scanner, unit tests, syntax gates, and `npm audit` run in CI on every push and PR.
+- Never commit `.env` files or real credentials — the scanner will catch them.
 
 See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy.
 
@@ -278,7 +316,7 @@ See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy.
 1. Fork the repository.
 2. Create a feature branch: `git checkout -b feature/your-feature`.
 3. Keep changes scoped and add tests where behavior changes.
-4. Run lint, tests, and the production build locally.
+4. Run lint, tests, the secret scanner, and the production build locally.
 5. Commit using [Conventional Commits](https://www.conventionalcommits.org/).
 6. Open a pull request against `main`.
 
@@ -287,6 +325,7 @@ npm run lint --workspace=frontend
 npm run lint --workspace=backend
 npm run test --workspace=frontend
 npm run test --workspace=backend
+node scripts/ci/scan-secrets.js
 npm run build --workspace=frontend
 ```
 
@@ -297,7 +336,7 @@ This project is licensed under the [MIT License](LICENSE).
 ## Contact
 
 - GitHub: [ongunakaycom](https://github.com/ongunakaycom)
-- Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — frontend and backend live together in this monorepo.
+- Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — frontend lives here; the API deploys from [duolingo-vue-backend](https://github.com/ongunakaycom/duolingo-vue-backend).
 
 ---
 
