@@ -1,5 +1,6 @@
 // api/_lib/database.js
 const mongoose = require("mongoose");
+const { LEGACY_USER_CUTOFF } = require("../../services/auth/legacyAccount");
 
 let isConnected = false;
 
@@ -17,8 +18,31 @@ const connectDB = async () => {
       serverSelectionTimeoutMS: 5000,
     });
 
+    // Grandfather accounts that existed before email verification was enabled.
+    // New signups have createdAt after the cutoff and remain unverified.
+    const legacyMigration = await mongoose.connection.collection("users").updateMany(
+      {
+        isEmailVerified: { $ne: true },
+        $or: [
+          { createdAt: { $lt: LEGACY_USER_CUTOFF } },
+          { createdAt: { $exists: false } },
+        ],
+      },
+      {
+        $set: { isEmailVerified: true },
+        $unset: {
+          emailVerificationTokenHash: "",
+          emailVerificationExpires: "",
+          emailVerificationLastSentAt: "",
+        },
+      }
+    );
+
     isConnected = true;
     console.log("✅ MongoDB connected to DUOLINGO");
+    if (legacyMigration.modifiedCount) {
+      console.log(`[auth] grandfathered ${legacyMigration.modifiedCount} accounts created before the email-verification cutoff`);
+    }
   } catch (error) {
     console.error("❌ MongoDB connection error:", error.message);
     throw error;

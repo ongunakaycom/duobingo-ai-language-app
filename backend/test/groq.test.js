@@ -181,7 +181,7 @@ test('no active AI code depends on Gemini or GEMINI_API_KEY', () => {
     ),
     false
   );
-  assert.ok(packageJson.dependencies.nodemailer, 'nodemailer dependency is required for SMTP');
+  assert.equal(packageJson.dependencies.nodemailer, undefined, 'SMTP transport dependency is not used by Gmail API');
 });
 
 test('local embeddings are deterministic, normalized, and 768-dimensional', () => {
