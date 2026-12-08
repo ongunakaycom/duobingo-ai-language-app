@@ -8,8 +8,8 @@ const userSchema = mongoose.models.User?.schema || new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true },
 
-    // Email verification — accounts start unverified and cannot log in until
-    // the token delivered over SMTP is consumed.
+    // New accounts start unverified and cannot log in until the Gmail API
+    // verification message is consumed. Legacy accounts are grandfathered.
     isEmailVerified: { type: Boolean, default: false, index: true },
     emailVerificationTokenHash: {
       type: String,

@@ -15,7 +15,7 @@ const {
 } = require('../services/auth/verification');
 const {
   buildVerificationEmail,
-  getSmtpConfig,
+  getGmailConfig,
 } = require('../services/email/mailer');
 
 const HOUR = 60 * 60 * 1000;
@@ -24,6 +24,7 @@ function fakeUser(overrides = {}) {
   return {
     _id: '507f1f77bcf86cd799439011',
     email: 'learner@example.com',
+    createdAt: new Date('2026-12-09T00:00:00.000Z'),
     isEmailVerified: false,
     emailVerificationTokenHash: null,
     emailVerificationExpires: null,
@@ -172,7 +173,7 @@ test('signup reports an unverified duplicate without creating another account', 
   );
 });
 
-test('signup surfaces a 502 when the SMTP sender fails', async () => {
+test('signup surfaces a 502 when the verification email sender fails', async () => {
   const UserModel = {
     async findOne() {
       return null;
@@ -189,7 +190,7 @@ test('signup surfaces a 502 when the SMTP sender fails', async () => {
         password: 'secret123',
         UserModel,
         sendEmail: async () => {
-          throw new Error('smtp down');
+          throw new Error('Gmail API unavailable');
         },
       }),
     (error) =>
@@ -409,19 +410,20 @@ test('verification email HTML contains the confirmation link', () => {
   assert.match(message.html, /token=abc/);
 });
 
-test('SMTP configuration requires host, credentials, and a from address', () => {
-  const config = getSmtpConfig({
-    SMTP_HOST: 'smtp.gmail.com',
-    SMTP_PORT: '465',
-    SMTP_SECURE: 'true',
-    SMTP_USER: 'mailer@example.com',
-    SMTP_PASS: 'app-password',
+test('Gmail API configuration requires OAuth credentials and a sender address', () => {
+  const config = getGmailConfig({
+    GMAIL_CLIENT_ID: 'client-id',
+    GMAIL_CLIENT_SECRET: 'client-secret',
+    GMAIL_REFRESH_TOKEN: 'refresh-token',
+    GMAIL_SENDER: 'mailer@example.com',
+    GMAIL_FROM_NAME: 'Duobingo',
   });
 
-  assert.equal(config.host, 'smtp.gmail.com');
-  assert.equal(config.port, 465);
-  assert.equal(config.secure, true);
-  assert.equal(config.from, 'mailer@example.com');
+  assert.equal(config.clientId, 'client-id');
+  assert.equal(config.clientSecret, 'client-secret');
+  assert.equal(config.refreshToken, 'refresh-token');
+  assert.equal(config.sender, 'mailer@example.com');
+  assert.equal(config.fromName, 'Duobingo');
 
-  assert.throws(() => getSmtpConfig({}), /SMTP_HOST missing/);
+  assert.throws(() => getGmailConfig({}), /GMAIL_CLIENT_ID/);
 });

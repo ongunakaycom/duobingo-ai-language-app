@@ -1,6 +1,7 @@
 // services/auth/login.js
 const AuthError = require('./AuthError');
 const normalizeEmail = require('./normalizeEmail');
+const { isLegacyAccount } = require('./legacyAccount');
 
 async function authenticateUser({ email, password, UserModel }) {
   const normalizedEmail = normalizeEmail(email);
@@ -17,6 +18,14 @@ async function authenticateUser({ email, password, UserModel }) {
   const isMatch = await user.comparePassword(password);
   if (!isMatch) {
     throw new AuthError('INVALID_CREDENTIALS', 'Invalid email or password.', 400);
+  }
+
+  if (isLegacyAccount(user)) {
+    user.isEmailVerified = true;
+    user.emailVerificationTokenHash = null;
+    user.emailVerificationExpires = null;
+    user.emailVerificationLastSentAt = null;
+    await user.save();
   }
 
   if (user.isEmailVerified !== true) {

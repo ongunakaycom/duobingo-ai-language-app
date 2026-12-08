@@ -9,14 +9,14 @@
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![npm](https://img.shields.io/badge/npm-%5E11-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/)
 
-Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express backend runs as Vercel serverless functions backed by MongoDB, Google Workspace SMTP, and Groq.
+Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express backend runs as Vercel serverless functions backed by MongoDB, Gmail API, and Groq.
 
 ## Highlights
 
 - **Monorepo architecture** — one repository for frontend, backend, tests, and CI/CD.
 - **Multi-language UI** — English, Spanish, German, and Turkish locales.
 - **AI-powered feedback** — Groq evaluates learner sentences with CEFR-aligned grammar feedback.
-- **Mandatory email verification & JWT authentication** — bcrypt password hashing, Google Workspace SMTP verification tokens, and protected progress endpoints.
+- **Mandatory email verification & JWT authentication** — bcrypt password hashing, Gmail API verification messages, and protected progress endpoints. Accounts created before the verification cutover remain verified.
 - **Lesson & progress tracking** — lessons, XP, streaks, accuracy, and completed lessons persisted in MongoDB.
 - **Vector-based mistake memory** — similar past mistakes are retrieved with MongoDB Atlas Vector Search.
 - **Enterprise CI/CD** — linting, unit tests, builds, secret scanning, dependency review, vulnerability scanning, and Vercel deployments.
@@ -27,7 +27,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | Layer | Technology |
 |-------|------------|
 | Frontend | Vue 3, Vite 8, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
-| Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Nodemailer, Serverless-http |
+| Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Gmail API OAuth, Serverless-http |
 | AI | Groq API (`llama-3.3-70b-versatile`) |
 | Database | MongoDB / MongoDB Atlas (Vector Search) |
 | Deployment | Vercel (frontend + serverless backend) |
@@ -69,7 +69,7 @@ duobingo-monorepo/
 │   ├── services/
 │   │   ├── ai/                    # Groq client, schemas, embeddings, vector search
 │   │   ├── auth/                  # Registration, login, email verification, resend
-│   │   └── email/                 # Google Workspace SMTP mailer (nodemailer)
+│   │   └── email/                 # Gmail API OAuth mailer
 │   ├── scripts/                   # Seed + syntax check
 │   ├── test/                      # Backend unit tests (node:test)
 │   ├── .env.example               # Backend environment variable template
@@ -85,7 +85,7 @@ duobingo-monorepo/
 - **npm >= 11**
 - A MongoDB connection string (local MongoDB or MongoDB Atlas)
 - A Groq API key
-- Google Workspace SMTP credentials (e.g. an App Password) for email verification
+- Google OAuth client credentials and a Gmail API refresh token with the `gmail.send` scope
 - Vercel account (for deployment)
 
 ## Quick Start
@@ -123,16 +123,17 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET_KEY=your_long_random_secret
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=llama-3.3-70b-versatile
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=noreply@yourdomain.com
-SMTP_PASS=your_google_workspace_app_password
-SMTP_FROM="Duobingo <noreply@yourdomain.com>"
+GMAIL_CLIENT_ID=your_oauth_web_client_id
+GMAIL_CLIENT_SECRET=your_oauth_web_client_secret
+GMAIL_REFRESH_TOKEN=your_gmail_send_refresh_token
+GMAIL_SENDER=info@ongunakay.com
+GMAIL_FROM_NAME=Duobingo
 APP_VERIFY_URL=https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/#/verify-email
 ```
 
 > These variable names must match the environment variables configured in Vercel.
+
+For Gmail API mail delivery, enable the Gmail API in the Google Cloud project and authorize the Workspace sender with the `https://www.googleapis.com/auth/gmail.send` scope. Create the refresh token using the OAuth web client, then add all `GMAIL_*` variables to the **backend Vercel project**. Keep the OAuth client secret and refresh token out of Git.
 
 ### 4. Run locally
 
@@ -177,7 +178,7 @@ npm run test --workspace=frontend
 Current coverage includes:
 
 - Backend authorization middleware (`requireAuth`, `authMiddleware`, `optionalAuth`) enforcing `isEmailVerified`
-- Email verification flow (CSPRNG token hashing, signup, `403 EMAIL_NOT_VERIFIED` login block, verification, rate-limited resend, SMTP config)
+- Email verification flow (CSPRNG token hashing, signup, `403 EMAIL_NOT_VERIFIED` login block, verification, rate-limited resend, Gmail API OAuth)
 - Groq AI evaluation client (`callGroqJSON`), strict Zod schema validation, and deterministic local embeddings
 - CORS wrapper preflight and normal request handling
 - Frontend language store, locale parity (`en`, `es`, `de`, `tr`), Vercel config, and auth/verification UI & router checks
@@ -252,18 +253,17 @@ Authorization: Bearer <jwt>
 | `JWT_SECRET_KEY` | Backend | Yes | JWT signing and verification secret |
 | `GROQ_API_KEY` | Backend | Yes | Groq API key |
 | `GROQ_MODEL` | Backend | No | Groq model ID (defaults to `llama-3.3-70b-versatile`) |
-| `SMTP_HOST` | Backend | Yes | Google Workspace SMTP host (`smtp.gmail.com`) |
-| `SMTP_PORT` | Backend | No | SMTP port (defaults to `587`) |
-| `SMTP_SECURE` | Backend | No | Use TLS (`true` for 465, `false` for 587) |
-| `SMTP_USER` | Backend | Yes | Google Workspace SMTP username |
-| `SMTP_PASS` | Backend | Yes | Google Workspace SMTP app password |
-| `SMTP_FROM` | Backend | Yes | Sender address shown on verification emails |
+| `GMAIL_CLIENT_ID` | Backend | Yes | Google OAuth web client ID with Gmail API access |
+| `GMAIL_CLIENT_SECRET` | Backend | Yes | Google OAuth client secret |
+| `GMAIL_REFRESH_TOKEN` | Backend | Yes | Refresh token authorized for the `gmail.send` scope |
+| `GMAIL_SENDER` | Backend | Yes | Workspace mailbox used as the sender |
+| `GMAIL_FROM_NAME` | Backend | No | Sender display name (defaults to `Duobingo`) |
 | `APP_VERIFY_URL` | Backend | No | Frontend verification URL (defaults to production `/#/verify-email`) |
 | `EMAIL_VERIFICATION_TTL_HOURS` | Backend | No | Verification token lifetime in hours (defaults to `24`) |
 
 ## Security
 
-- Accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`) and protected API access.
+- New accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`) and protected API access. Accounts created before the verification cutover are grandfathered and migrated to verified status on database connection.
 - Verification tokens are generated with a CSPRNG, stored as SHA-256 hashes, and expire automatically.
 - JWT tokens expire after one hour.
 - Passwords are hashed with bcrypt (cost factor 10).

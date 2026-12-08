@@ -1,48 +1,65 @@
-// services/email/mailer.js
-//
-// Google Workspace SMTP transport for transactional email. The transport is
-// created lazily so importing this module (for example from unit tests) does
-// not open sockets.
-const nodemailer = require('nodemailer');
+// Gmail API sender for transactional email. OAuth access tokens are refreshed
+// lazily and cached only in the current serverless process.
+const crypto = require('crypto');
 
-let cachedTransport = null;
+let cachedAccessToken = null;
+let cachedAccessTokenExpiresAt = 0;
 
-function parseBoolean(value, fallback = false) {
-  if (value === undefined || value === null || value === '') return fallback;
-  return String(value).toLowerCase() === 'true';
-}
-
-function getSmtpConfig(env = process.env) {
-  const host = env.SMTP_HOST;
-  const user = env.SMTP_USER;
-  const pass = env.SMTP_PASS;
-  const from = env.SMTP_FROM || user;
-
-  if (!host) throw new Error('SMTP_HOST missing');
-  if (!user) throw new Error('SMTP_USER missing');
-  if (!pass) throw new Error('SMTP_PASS missing');
-  if (!from) throw new Error('SMTP_FROM missing');
-
-  return {
-    host,
-    port: Number(env.SMTP_PORT) || 587,
-    secure: parseBoolean(env.SMTP_SECURE, false),
-    auth: { user, pass },
-    from,
+function getGmailConfig(env = process.env) {
+  const config = {
+    clientId: env.GMAIL_CLIENT_ID,
+    clientSecret: env.GMAIL_CLIENT_SECRET,
+    refreshToken: env.GMAIL_REFRESH_TOKEN,
+    sender: env.GMAIL_SENDER,
+    fromName: env.GMAIL_FROM_NAME || 'Duobingo',
   };
+
+  const missing = Object.entries(config)
+    .filter(([key, value]) => key !== 'fromName' && !value)
+    .map(([key]) => key);
+
+  if (missing.length) {
+    const envNames = {
+      clientId: 'GMAIL_CLIENT_ID',
+      clientSecret: 'GMAIL_CLIENT_SECRET',
+      refreshToken: 'GMAIL_REFRESH_TOKEN',
+      sender: 'GMAIL_SENDER',
+    };
+    throw new Error(`Missing Gmail API configuration: ${missing.map((key) => envNames[key]).join(', ')}`);
+  }
+
+  if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(config.sender)) {
+    throw new Error('GMAIL_SENDER must be a valid email address');
+  }
+
+  return config;
 }
 
-function getTransport() {
-  if (!cachedTransport) {
-    const { host, port, secure, auth } = getSmtpConfig();
-    cachedTransport = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth,
-    });
+async function getAccessToken(config, fetchImpl = fetch, now = Date.now()) {
+  if (cachedAccessToken && cachedAccessTokenExpiresAt > now + 30_000) {
+    return cachedAccessToken;
   }
-  return cachedTransport;
+
+  const response = await fetchImpl('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      refresh_token: config.refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok || !payload.access_token) {
+    const reason = payload.error_description || payload.error || `HTTP ${response.status}`;
+    throw new Error(`Gmail OAuth token request failed: ${reason}`);
+  }
+
+  cachedAccessToken = payload.access_token;
+  cachedAccessTokenExpiresAt = now + (Number(payload.expires_in) || 3600) * 1000;
+  return cachedAccessToken;
 }
 
 function escapeHtml(value) {
@@ -54,7 +71,21 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function encodeHeader(value) {
+  const safeValue = String(value).replace(/[\r\n]/g, ' ').trim();
+  return `=?UTF-8?B?${Buffer.from(safeValue, 'utf8').toString('base64')}?=`;
+}
+
+function wrapBase64(value) {
+  return value.match(/.{1,76}/g)?.join('\r\n') || '';
+}
+
 function buildVerificationEmail({ to, verifyUrl, expiresAt, appName = 'Duobingo' }) {
+  const recipient = String(to || '').trim();
+  if (!/^[^\s<>@\r\n]+@[^\s<>@\r\n]+\.[^\s<>@\r\n]+$/.test(recipient)) {
+    throw new Error('A valid recipient email address is required');
+  }
+
   const safeName = escapeHtml(appName);
   const safeUrl = escapeHtml(verifyUrl);
   const expiryText = expiresAt ? new Date(expiresAt).toUTCString() : '24 hours';
@@ -78,9 +109,7 @@ function buildVerificationEmail({ to, verifyUrl, expiresAt, appName = 'Duobingo'
         <td>
           <h1 style="margin:0 0 16px;font-size:24px;color:#58cc02;">${safeName}</h1>
           <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Welcome! Please confirm your email address to activate your account.</p>
-          <p style="margin:0 0 24px;">
-            <a href="${safeUrl}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#58cc02;color:#ffffff;font-weight:700;text-decoration:none;">Verify email</a>
-          </p>
+          <p style="margin:0 0 24px;"><a href="${safeUrl}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#58cc02;color:#ffffff;font-weight:700;text-decoration:none;">Verify email</a></p>
           <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#777;">Or paste this link into your browser:</p>
           <p style="margin:0 0 24px;font-size:14px;line-height:1.6;word-break:break-all;color:#1cb0f6;">${safeUrl}</p>
           <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#777;">This link expires on ${escapeHtml(expiryText)}.</p>
@@ -90,27 +119,62 @@ function buildVerificationEmail({ to, verifyUrl, expiresAt, appName = 'Duobingo'
     </table>
   </body>
 </html>`,
-    to,
+    to: recipient,
   };
 }
 
+function buildRawMessage(message, config) {
+  const boundary = `duobingo_${crypto.randomBytes(18).toString('hex')}`;
+  const fromName = encodeHeader(config.fromName);
+  const text = wrapBase64(Buffer.from(message.text, 'utf8').toString('base64'));
+  const html = wrapBase64(Buffer.from(message.html, 'utf8').toString('base64'));
+  const mimeMessage = [
+    `From: ${fromName} <${config.sender}>`,
+    `To: ${message.to}`,
+    `Subject: ${encodeHeader(message.subject)}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    text,
+    `--${boundary}`,
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    html,
+    `--${boundary}--`,
+  ].join('\r\n');
+
+  return Buffer.from(mimeMessage, 'utf8').toString('base64url');
+}
+
 async function sendVerificationEmail({ to, verifyUrl, expiresAt, appName }) {
-  const { from } = getSmtpConfig();
+  const config = getGmailConfig();
   const message = buildVerificationEmail({ to, verifyUrl, expiresAt, appName });
-
-  const info = await getTransport().sendMail({
-    from,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-    html: message.html,
+  const accessToken = await getAccessToken(config);
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ raw: buildRawMessage(message, config) }),
   });
+  const payload = await response.json().catch(() => ({}));
 
-  return info;
+  if (!response.ok) {
+    const reason = payload.error?.message || `HTTP ${response.status}`;
+    throw new Error(`Gmail API send failed: ${reason}`);
+  }
+
+  return payload;
 }
 
 module.exports = {
   buildVerificationEmail,
-  getSmtpConfig,
+  getGmailConfig,
   sendVerificationEmail,
 };

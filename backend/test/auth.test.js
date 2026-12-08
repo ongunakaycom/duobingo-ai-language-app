@@ -72,6 +72,7 @@ test('requireAuth blocks unverified accounts even when the JWT is valid', async 
     _id: USER_ID,
     email: 'learner@example.com',
     isEmailVerified: false,
+    createdAt: new Date('2026-12-09T00:00:00.000Z'),
   });
   const res = mockResponse();
 
@@ -116,6 +117,7 @@ test('authMiddleware blocks unverified accounts and never calls next', async () 
     _id: USER_ID,
     email: 'learner@example.com',
     isEmailVerified: false,
+    createdAt: new Date('2026-12-09T00:00:00.000Z'),
   });
   const res = mockResponse();
   let nextCalled = false;
@@ -174,6 +176,7 @@ test('optionalAuth treats unverified accounts as anonymous', async () => {
     _id: USER_ID,
     email: 'learner@example.com',
     isEmailVerified: false,
+    createdAt: new Date('2026-12-09T00:00:00.000Z'),
   });
 
   try {
