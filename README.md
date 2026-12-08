@@ -250,6 +250,11 @@ Deployments are fully GitHub-integrated — push to `main` and Vercel does the r
 Keep `backend/` in this monorepo and the backend repository in sync (the
 backend repo is the deployed source of truth for the API).
 
+The repository also ships [deploy workflow files](.github/workflows/) for
+frontend and backend; their Vercel steps stay skipped until `VERCEL_TOKEN`,
+`VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID_*` secrets are added to the GitHub
+repository, so today production is driven by Vercel's Git integration.
+
 Manual deployment, if ever needed:
 
 ```bash
