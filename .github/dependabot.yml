@@ -1,7 +1,11 @@
 version: 2
 updates:
+  # npm workspaces are managed from the repository root, where the single
+  # package-lock.json used by CI lives. Targeting /frontend or /backend
+  # separately makes Dependabot edit the stale per-workspace lockfiles and
+  # leaves the root lockfile out of sync, so `npm ci` fails.
   - package-ecosystem: npm
-    directory: "/frontend"
+    directory: "/"
     schedule:
       interval: weekly
       day: monday
@@ -10,27 +14,15 @@ updates:
       - "ongunakaycom"
     labels:
       - "dependencies"
-      - "frontend"
     groups:
-      frontend-deps:
+      # Batch safe minor/patch updates. Major updates stay as individual PRs
+      # so breaking changes are reviewed one at a time.
+      npm-minor-patch:
         patterns:
           - "*"
-
-  - package-ecosystem: npm
-    directory: "/backend"
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    reviewers:
-      - "ongunakaycom"
-    labels:
-      - "dependencies"
-      - "backend"
-    groups:
-      backend-deps:
-        patterns:
-          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: github-actions
     directory: "/"
