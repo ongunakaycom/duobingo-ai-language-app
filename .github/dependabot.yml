@@ -9,11 +9,18 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     reviewers:
       - "ongunakaycom"
     labels:
       - "dependencies"
+    ignore:
+      # Express 5 and serverless-http 4 are breaking majors for the Vercel
+      # serverless handler. Keep them pinned until an explicit migration.
+      - dependency-name: "express"
+        versions: [">=5.0.0"]
+      - dependency-name: "serverless-http"
+        versions: [">=4.0.0"]
     groups:
       # Batch safe minor/patch updates. Major updates stay as individual PRs
       # so breaking changes are reviewed one at a time.

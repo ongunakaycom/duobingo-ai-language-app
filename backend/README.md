@@ -88,11 +88,7 @@ Serverless backend for an AI-native language learning platform. Combines **Googl
 │   ├── testConnection.js         # GET /api/testConnection
 │   │
 │   ├── _lib/                     # Private helpers (not functions)
-│   │   ├── database.js           # Idempotent MongoDB connect
-│   │   ├── lessonController.js
-│   │   ├── lessonRoutes.js
-│   │   ├── progressController.js
-│   │   └── progressRoutes.js
+│   │   └── database.js           # Idempotent MongoDB connect
 │   │
 │   └── _utils/
 │       └── cors.js
