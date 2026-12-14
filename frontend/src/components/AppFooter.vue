@@ -1,47 +1,54 @@
 <template>
-  <div class="footer"> 
+  <div class="footer">
     <div class="container">
       <footer class="footer mt-auto py-4">
         <div class="row">
-        
-          <div class="col-md-3 col-sm-6 footer-section">
-            <h5 class="fw-bold">About Us</h5>
-            <ul class="list-unstyled">
-              <li><a href="#" class="text-white text-decoration-none">Courses</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Mission</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Approach</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Careers</a></li>
+          <div class="col-12 footer-section">
+            <h5 class="fw-bold">Duobingo</h5>
+            <p class="text-white mb-3">
+              Open-source AI-assisted Spanish learning platform.
+            </p>
+            <ul class="list-unstyled d-flex justify-content-center gap-3 flex-wrap">
+              <li>
+                <a
+                  href="https://github.com/ongunakaycom/duobingo-ai-language-app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-white text-decoration-none"
+                >
+                  GitHub Repository
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/ongunakaycom/duobingo-ai-language-app/blob/main/SECURITY.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-white text-decoration-none"
+                >
+                  Security Policy
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://ongunakay.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-white text-decoration-none"
+                >
+                  Author Portfolio
+                </a>
+              </li>
+              <li>
+                <a
+                  href="mailto:info@ongunakay.com"
+                  class="text-white text-decoration-none"
+                >
+                  Contact
+                </a>
+              </li>
             </ul>
           </div>
-
-          <div class="col-md-3 col-sm-6 footer-section">
-            <h5 class="fw-bold">Products</h5>
-            <ul class="list-unstyled">
-              <li><a href="#" class="text-white text-decoration-none">Lingo</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Lingo Math</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Podcast</a></li>
-            </ul>
-          </div>
-
-          <div class="col-md-3 col-sm-6 footer-section">
-            <h5 class="fw-bold">Help & Support</h5>
-            <ul class="list-unstyled">
-              <li><a href="#" class="text-white text-decoration-none">FAQs</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Test FAQs</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Status</a></li>
-            </ul>
-          </div>
-
-          <div class="col-md-3 col-sm-6 footer-section">
-            <h5 class="fw-bold">Follow Us</h5>
-            <ul class="list-unstyled">
-              <li><a href="#" class="text-white text-decoration-none">Instagram</a></li>
-              <li><a href="#" class="text-white text-decoration-none">TikTok</a></li>
-              <li><a href="#" class="text-white text-decoration-none">Twitter</a></li>
-              <li><a href="#" class="text-white text-decoration-none">YouTube</a></li>
-            </ul>
-          </div>
-
         </div>
       </footer>
     </div>
@@ -56,11 +63,25 @@ export default {
 
 <style scoped>
 .footer {
-  background-color: #58cc02; /* Moved background color here so it wraps everything */
+  background-color: #58cc02;
   padding: 20px 0;
   text-align: center;
 }
-/* Mobile: Center align text */
+
+.footer-section h5 {
+  color: #ffffff;
+  font-size: 1.5rem;
+  margin-bottom: var(--space-3, 12px);
+}
+
+.footer-section p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: var(--font-size-base, 16px);
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 @media (max-width: 768px) {
   .footer {
     text-align: center;

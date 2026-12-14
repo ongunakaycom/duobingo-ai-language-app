@@ -12,10 +12,10 @@ defineProps({
   stats: {
     type: Array,
     default: () => [
-      { value: '12M+', label: 'Active Bingo Learners' },
-      { value: '98%', label: 'Lesson Completion Rate' },
-      { value: '4.9★', label: 'Over 240K Ratings' },
-      { value: '300M+', label: 'Bingo Words Mastered' },
+      { value: 'Spanish', label: 'Active Course' },
+      { value: 'AI + RAG', label: 'Grammar Feedback' },
+      { value: '6 Units', label: 'Interactive Lessons' },
+      { value: 'Open Source', label: 'MIT Licensed' },
     ],
   },
 });
@@ -27,7 +27,7 @@ defineProps({
  * ============================= */
 .stats-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);     /* ← mobile: single column */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-fluid-5, 20px);
   padding: var(--space-fluid-5, 20px);
   background-color: var(--color-bg-card, #ffffff);

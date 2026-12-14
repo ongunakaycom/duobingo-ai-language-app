@@ -6,11 +6,9 @@
     <section class="hero-section">
       <div class="container-tight">
         <div class="hero-grid">
-          <!-- Left: Hero (mascot + streak + gems) -->
+          <!-- Left: Hero (mascot + track + coach) -->
           <div class="hero-grid__hero">
             <LoginHero
-              :streak="7"
-              :gems="120"
               :is-login-mode="isLoginMode"
             />
           </div>
@@ -50,15 +48,16 @@
       <div class="container-tight">
         <div class="features-header">
           <span class="features-eyebrow">
-            <i class="bi bi-fire"></i>
-            Why learners love DuoBingo
+            <i class="bi bi-star"></i>
+            What DuoBingo actually does
           </span>
           <h2 class="features-title">
-            Supercharged learning through play
+            Honest tools for learning Spanish
           </h2>
           <p class="features-subtitle">
-            Explore the core tactics that transform repetitive vocabulary
-            drilling into a daily addictive celebration.
+            No gamified fluff, no fake streaks, no paywalls. Just real,
+            AI-powered feedback and a guided Spanish curriculum you can
+            trust.
           </p>
         </div>
 
@@ -70,23 +69,8 @@
             :color="feature.color"
             :title="feature.title"
             :description="feature.description"
-            :link-text="feature.linkText"
           />
         </div>
-      </div>
-    </section>
-
-    <!-- =============================
-     * TESTIMONIAL
-     * ============================= -->
-    <section class="section">
-      <div class="container-tight">
-        <TestimonialCard
-          badge-text="Trusted by 12M+ learners"
-          quote="I reached conversational French in just 90 days with DuoBingo's daily speed tournaments. Traditional apps felt like chores; this feels like pure play."
-          author-name="Camille Despres"
-          author-title="Level 24 DuoBingo Adventurer"
-        />
       </div>
     </section>
   </div>
@@ -99,7 +83,6 @@ import LoginHero from '@/components/login/LoginHero.vue';
 import LoginForm from '@/components/login/LoginForm.vue';
 import StatsBar from '@/components/ui/StatsBar.vue';
 import FeatureCard from '@/components/ui/FeatureCard.vue';
-import TestimonialCard from '@/components/ui/TestimonialCard.vue';
 
 export default {
   name: 'LandingNew',
@@ -108,7 +91,6 @@ export default {
     LoginForm,
     StatsBar,
     FeatureCard,
-    TestimonialCard,
   },
 
   data() {
@@ -122,55 +104,49 @@ export default {
       resendingVerification: false,
       pendingEmail: '',
 
-      // Feature cards
+      // Feature cards — real implemented capabilities only
       features: [
         {
-          icon: 'controller',
+          icon: 'cpu',
           color: 'green',
-          title: 'Gamified & Addictive',
+          title: 'AI-Powered Answer Evaluation',
           description:
-            'Turn rote vocabulary lists into dynamic 4×4 Bingo matrices. Form rows, diagonals, and speed combos to unlock secret loot boxes and XP multipliers.',
-          linkText: 'Explore game modes',
+            'Groq LLM gives structured grammar and meaning feedback beyond exact string matching, so you learn why an answer is right or wrong.',
         },
         {
-          icon: 'fire',
+          icon: 'graph-up',
           color: 'orange',
-          title: 'Daily Goals & Streaks',
+          title: 'Mistake-Aware Practice',
           description:
-            'Never break the chain. Protect your streak with ice shields, double-or-nothing weekend bets, and personalized morning reminder pings.',
-          linkText: 'Check streak perks',
-        },
-        {
-          icon: 'globe2',
-          color: 'blue',
-          title: 'Spanish Curriculum',
-          description:
-            'Learn Spanish with bite-sized, gamified lessons built around real-world dialogue and spaced repetition. Additional language packs are planned.',
-          linkText: 'Start learning',
-        },
-        {
-          icon: 'lightning-charge',
-          color: 'purple',
-          title: 'Adaptive Spaced Memory',
-          description:
-            'Our intelligent engine surfaces words precisely when your synaptic recall is about to fade, ensuring long-term retention in minimum practice time.',
-          linkText: 'The science method',
+            'Vector similarity surfaces recurring grammar slips to tailor hints and focus your review on what actually needs work.',
         },
         {
           icon: 'book',
-          color: 'green',
-          title: '100% Free Core Lessons',
+          color: 'blue',
+          title: 'Guided Spanish Curriculum',
           description:
-            'Zero paywalls on foundational grammar, phonetics, and dialogue packs. High-quality education accessible to curious humans worldwide.',
-          linkText: 'Our education mission',
+            'Vocabulary previews, grammar tips, and interactive exercises organized into units you can work through at your own pace.',
+        },
+        {
+          icon: 'clipboard-check',
+          color: 'purple',
+          title: 'Persistent Progress Tracking',
+          description:
+            'XP and lesson completion are synced to your account so you can pick up right where you left off.',
         },
         {
           icon: 'clock',
-          color: 'blue',
-          title: 'Micro-Sessions (<5 Mins)',
+          color: 'green',
+          title: 'Focused Micro-Lessons',
           description:
-            'Crafted for subway rides, coffee queues, and five-minute study breaks. Complete one card, earn points, and go about your day feeling energized.',
-          linkText: 'Fast match engine',
+            'Short, distraction-free sessions you can finish in minutes — on a subway ride, coffee break, or whenever you have time.',
+        },
+        {
+          icon: 'github',
+          color: 'blue',
+          title: 'Free & Open Source',
+          description:
+            'No paywalls, no ads, no subscriptions. Built with transparent modern web architecture and available on GitHub.',
         },
       ],
     };
@@ -295,7 +271,7 @@ export default {
   align-items: start;
   justify-items: center;
   width: 100%;
-  max-width: 900px;                 /* ← grid container */
+  max-width: 900px;
   margin: 0 auto;
 }
 
@@ -318,7 +294,7 @@ export default {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 440px;                 /* ← max card width */
+  max-width: 440px;
   min-width: 0;
   margin: 0 auto;
 }
@@ -332,7 +308,7 @@ export default {
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  max-width: 440px;                 /* ← max card width */
+  max-width: 440px;
   min-width: 0;
   margin: 0 auto;
 }

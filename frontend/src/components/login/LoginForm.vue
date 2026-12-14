@@ -12,7 +12,7 @@
           v-model="email"
           type="email"
           class="login-form__input"
-          placeholder="alex.learner@duobingo.app"
+          placeholder="you@example.com"
           autocomplete="email"
           required
         />
@@ -25,9 +25,7 @@
         <label for="login-password" class="login-form__label">
           Password
         </label>
-        <a href="#" class="login-form__forgot" @click.prevent>
-          Forgot?
-        </a>
+        
       </div>
       <div class="login-form__input-wrap">
         <i class="bi bi-lock login-form__icon"></i>
@@ -98,12 +96,6 @@
       {{ isLoginMode ? 'I don\'t have an account' : 'I already have an account' }}
     </TactileButton>
 
-    <!-- Terms -->
-    <p class="login-form__terms">
-      By signing in, you agree to DuoBingo's
-      <a href="#" @click.prevent>Terms</a> and
-      <a href="#" @click.prevent>Privacy</a>.
-    </p>
   </form>
 </template>
 

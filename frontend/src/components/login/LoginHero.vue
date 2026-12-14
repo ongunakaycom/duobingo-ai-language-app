@@ -2,13 +2,13 @@
   <div class="login-hero">
     <div class="login-hero__card">
       <div class="login-hero__badges">
-        <div class="login-hero__badge login-hero__badge--streak">
-          <span class="login-hero__badge-emoji">🔥</span>
-          <span>{{ streak }} DAY STREAK!</span>
+        <div class="login-hero__badge login-hero__badge--track">
+          <span class="login-hero__badge-emoji">🇪🇸</span>
+          <span>Spanish Track</span>
         </div>
-        <div class="login-hero__badge login-hero__badge--gems">
-          <span class="login-hero__badge-emoji">💎</span>
-          <span>+{{ gems }} GEMS</span>
+        <div class="login-hero__badge login-hero__badge--coach">
+          <span class="login-hero__badge-emoji">🤖</span>
+          <span>AI Grammar Coach</span>
         </div>
       </div>
 
@@ -20,19 +20,18 @@
 
       <div class="login-hero__welcome-tag">
         <span class="login-hero__welcome-label">Welcome to DuoBingo!</span>
-        <span class="login-hero__welcome-cta">START TODAY</span>
+        <span class="login-hero__welcome-cta">START LEARNING</span>
       </div>
     </div>
 
     <h1 class="login-hero__title">
-      Master a new language
-      <span class="login-hero__title-accent">one bingo card at a time.</span>
+      Learn Spanish
+      <span class="login-hero__title-accent">with real AI feedback.</span>
     </h1>
 
     <p class="login-hero__subtitle">
-      The bite-sized, gamified language adventure backed by cognitive spacing.
-      Play speed rounds, fill daily tiles, and build genuine fluency with zero
-      boredom.
+      An interactive Spanish learning app with real-time grammar evaluation
+      and mistake-aware practice. Built open source, no paywalls, no ads.
     </p>
   </div>
 </template>
@@ -41,8 +40,6 @@
 import mascotImage from '@/assets/duo.png';
 
 defineProps({
-  streak: { type: Number, default: 7 },
-  gems: { type: Number, default: 120 },
   mascotUrl: { type: String, default: mascotImage },
 });
 </script>
@@ -57,8 +54,8 @@ defineProps({
   gap: var(--space-6, 24px);
   text-align: left;
   width: 100%;
-  max-width: 440px;                 /* ← centered max-width */
-  margin: 0 auto;                   /* ← center horizontally */
+  max-width: 440px;
+  margin: 0 auto;
 }
 
 /* =============================
@@ -108,11 +105,11 @@ defineProps({
   overflow-wrap: anywhere;
 }
 
-.login-hero__badge--streak {
-  color: var(--color-warning, #FF9600);
+.login-hero__badge--track {
+  color: var(--color-primary, #58CC02);
 }
 
-.login-hero__badge--gems {
+.login-hero__badge--coach {
   color: var(--color-secondary, #1CB0F6);
 }
 
@@ -127,7 +124,7 @@ defineProps({
  * ============================= */
 .login-hero__mascot {
   width: 100%;
-  max-width: 180px;                 /* ← 260 → 180 */
+  max-width: 180px;
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 8px 20px rgba(88, 204, 2, 0.2));
@@ -161,7 +158,7 @@ defineProps({
 }
 
 /* =============================
- * Headline + Subtitle (below the card)
+ * Headline + Subtitle
  * ============================= */
 .login-hero__title {
   font-size: clamp(1.375rem, 1.15rem + 1.2vw, 2rem);
@@ -170,7 +167,7 @@ defineProps({
   margin: 0;
   line-height: var(--line-height-tight, 1.2);
   letter-spacing: -0.3px;
-  text-align: center;                          /* ← center on mobile */
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
@@ -178,7 +175,7 @@ defineProps({
   .login-hero__title {
     font-size: var(--font-size-4xl, 40px);
     letter-spacing: -0.5px;
-    text-align: left;                          /* ← left on desktop */
+    text-align: left;
   }
 }
 
@@ -192,12 +189,12 @@ defineProps({
   color: var(--color-text-secondary, #777);
   line-height: var(--line-height-relaxed, 1.7);
   margin: 0;
-  text-align: center;                          /* ← center on mobile */
+  text-align: center;
 }
 
 @media (min-width: 1024px) {
   .login-hero__subtitle {
-    text-align: left;                          /* ← left on desktop */
+    text-align: left;
   }
 }
 
