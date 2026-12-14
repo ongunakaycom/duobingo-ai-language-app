@@ -212,11 +212,11 @@ async function seed() {
       throw new Error('MONGO_URI missing in .env');
     }
 
+    // Use the database name from MONGO_URI instead of hardcoding DUOLINGO.
     await mongoose.connect(process.env.MONGO_URI, {
-      dbName: 'DUOLINGO',
       serverSelectionTimeoutMS: 10000,
     });
-    console.log('✅ MongoDB connected to DUOLINGO');
+    console.log('✅ MongoDB connected');
 
     // Mevcut dersleri sil (temiz seed)
     const deleted = await Lesson.deleteMany({});

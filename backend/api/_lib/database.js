@@ -13,8 +13,9 @@ const connectDB = async () => {
   }
 
   try {
+    // Use the database name from MONGO_URI (e.g. /duobingo) instead of
+    // hardcoding a project-specific database name.
     await mongoose.connect(MONGODB_URI, {
-      dbName: "DUOLINGO",                       // ✅ Zorunlu DB adı
       serverSelectionTimeoutMS: 5000,
     });
 
@@ -39,7 +40,7 @@ const connectDB = async () => {
     );
 
     isConnected = true;
-    console.log("✅ MongoDB connected to DUOLINGO");
+    console.log("✅ MongoDB connected");
     if (legacyMigration.modifiedCount) {
       console.log(`[auth] grandfathered ${legacyMigration.modifiedCount} accounts created before the email-verification cutoff`);
     }

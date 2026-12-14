@@ -6,8 +6,8 @@ const { embedText } = require('./embeddings');
 async function ensureConnection() {
   if (mongoose.connection.readyState === 1) return;
   if (!process.env.MONGO_URI) throw new Error('MONGO_URI missing');
+  // Use the database name from MONGO_URI instead of hardcoding DUOLINGO.
   await mongoose.connect(process.env.MONGO_URI, {
-    dbName: 'DUOLINGO',
     serverSelectionTimeoutMS: 5000,
   });
 }
