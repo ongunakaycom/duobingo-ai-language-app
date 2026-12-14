@@ -148,6 +148,7 @@ const password = ref('');
 const showPassword = ref(false);
 const googleClientId = ref(import.meta.env.VITE_GOOGLE_CLIENT_ID || '');
 const googleScriptLoaded = ref(false);
+const gisInitialized = ref(false);
 const signupPrecheck = ref('');
 
 const signupPlaceholder = computed(() =>
@@ -228,6 +229,25 @@ async function handleGoogleSignIn() {
   if (!window.google || !window.google.accounts) {
     emit('google-signin', { error: 'Google Identity Services failed to load.' });
     return;
+  }
+
+  // Initialize GIS with the client ID — required before prompt()/retrieve()
+  // will work. Guard so it only runs once per page load.
+  if (!gisInitialized.value) {
+    try {
+      window.google.accounts.id.initialize({
+        clientId: googleClientId.value.trim(),
+        callback: (response) => {
+          if (response?.credential) {
+            onGoogleCredential(response.credential);
+          }
+        },
+      });
+      gisInitialized.value = true;
+    } catch {
+      emit('google-signin', { error: 'Google Identity Services initialization failed.' });
+      return;
+    }
   }
 
   return new Promise((resolve) => {

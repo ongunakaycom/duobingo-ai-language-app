@@ -249,6 +249,9 @@ function loadGoogleIdentityServices() {
   });
 }
 
+// Module-level guard so GIS initialize() only runs once per page load.
+let lessonsGisInitialized = false;
+
 export default {
   name: 'Lessons',
   components: {
@@ -645,6 +648,30 @@ export default {
       if (!window.google?.accounts?.id) {
         this.showErrorModal('Google Sign-In is not available.');
         return;
+      }
+
+      const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+      if (!clientId) {
+        this.showErrorModal('Google Sign-In is not configured.');
+        return;
+      }
+
+      // Initialize GIS with the client ID — required before prompt()/retrieve()
+      if (!lessonsGisInitialized) {
+        try {
+          window.google.accounts.id.initialize({
+            clientId,
+            callback: (response) => {
+              if (response?.credential) {
+                this.completeGoogleLink(response.credential);
+              }
+            },
+          });
+          lessonsGisInitialized = true;
+        } catch {
+          this.showErrorModal('Google Identity Services initialization failed.');
+          return;
+        }
       }
 
       window.google.accounts.id.prompt((notification) => {
