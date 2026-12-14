@@ -257,10 +257,13 @@ function renderGoogleButton() {
   if (!gisButtonContainer.value || !gisInitialized.value) return;
   gisButtonContainer.value.innerHTML = '';
   try {
+    // GIS renderButton `width` must be a numeric pixel value clamped to GIS
+    // limits (200-400px), not a CSS percentage string like '100%'.
+    const buttonWidth = Math.min(400, Math.max(200, Math.floor(gisButtonContainer.value.offsetWidth || 320)));
     window.google.accounts.id.renderButton(gisButtonContainer.value, {
       theme: 'outline',
       size: 'large',
-      width: '100%',
+      width: buttonWidth,
       type: 'standard',
       text: 'continue_with',
       shape: 'rectangular',
