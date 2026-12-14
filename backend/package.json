@@ -7,7 +7,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^7.10.0",
     "mongoose": "^9.13.4",
-    "serverless-http": "^3.2.0",
+    "serverless-http": "^4.0.0",
     "zod": "^4.6.7"
   },
   "name": "duolingo-vue-backend",
