@@ -171,6 +171,7 @@ export {
   axiosInstance,
   signUp,           // (email, password) → token
   login,            // (email, password) → token
+  googleLogin,      // (credential) → POST /api/auth/google → token
   evaluateAnswer,   // (sentence, targetRule) → AI result
   lessonsApi,       // { getAll, getById }
   progressApi,      // { get, update }
@@ -181,6 +182,7 @@ export {
 | ---------------------------- | --------------------------------- |
 | `login(email, pwd)`          | `POST /api/auth/login`            |
 | `signUp(email, pwd)`         | `POST /api/auth/signup`           |
+| `googleLogin(credential)`    | `POST /api/auth/google`           |
 | `lessonsApi.getAll()`        | `GET /api/lessons`                |
 | `lessonsApi.getById(id)`     | `GET /api/lessons?lessonId=X`     |
 | `progressApi.get()`          | `GET /api/progress`               |
@@ -245,6 +247,7 @@ Vite reads env vars prefixed with `VITE_`. The `axios.js` base URL has a hardcod
 ```env
 # .env.local
 VITE_API_BASE_URL=https://duolingo-vue-backend.vercel.app/api
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
 ```
 
 ---

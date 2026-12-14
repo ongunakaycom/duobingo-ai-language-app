@@ -139,12 +139,14 @@ Create `frontend/.env.local`:
 
 ```env
 VITE_API_BASE_URL=http://localhost:3000/api
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
 ```
 
 For production, point it at the deployed backend:
 
 ```env
 VITE_API_BASE_URL=https://duolingo-vue-backend.vercel.app/api
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
 ```
 
 ### 3. Configure the backend
@@ -156,6 +158,8 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET_KEY=your_long_random_secret
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=llama-3.3-70b-versatile
+GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
+ADMIN_NOTIFY_EMAIL=info@ongunakay.com
 GMAIL_CLIENT_ID=your_oauth_web_client_id
 GMAIL_CLIENT_SECRET=your_oauth_web_client_secret
 GMAIL_REFRESH_TOKEN=your_gmail_send_refresh_token
@@ -269,6 +273,8 @@ npx vercel deploy --prod
 | `POST` | `/api/auth/login` | Authenticate verified users and return a JWT | No |
 | `GET` / `POST` | `/api/auth/verify-email` | Verify an account using the email token | No |
 | `POST` | `/api/auth/resend-verification` | Resend a verification email (60s cooldown) | No |
+| `POST` | `/api/auth/google` | Sign in / sign up with a Google ID token (merges or creates account) | No |
+| `POST` | `/api/auth/link-password` | Link a password to a Google-only account (requires JWT) | Yes |
 | `GET` | `/api/lessons` | List lessons (`?lessonId=` for one lesson) | Optional |
 | `GET` | `/api/progress` | Fetch the current user's progress | Yes |
 | `POST` | `/api/progress` | Record XP, words, accuracy, and completed lesson | Yes |
@@ -290,6 +296,8 @@ Authorization: Bearer <jwt>
 | `GROQ_API_KEY` | Backend | Yes | Groq API key |
 | `GROQ_MODEL` | Backend | No | Groq model ID (defaults to `llama-3.3-70b-versatile`) |
 | `GROQ_API_URL` | Backend | No | Groq API endpoint override |
+| `GOOGLE_CLIENT_ID` | Backend | Yes | Google OAuth web client ID (audience for ID token verification) |
+| `ADMIN_NOTIFY_EMAIL` | Backend | No | Admin email for new-user notifications (defaults to `info@ongunakay.com`) |
 | `GMAIL_CLIENT_ID` | Backend | Yes | Google OAuth web client ID with Gmail API access |
 | `GMAIL_CLIENT_SECRET` | Backend | Yes | Google OAuth client secret |
 | `GMAIL_REFRESH_TOKEN` | Backend | Yes | Refresh token authorized for the `gmail.send` scope |
@@ -310,6 +318,17 @@ Authorization: Bearer <jwt>
 - GitHub security features are active: **CodeQL** code scanning, **Dependabot** weekly root package updates, and **Secret Scanning** with **Push Protection**.
 - A self-built secret scanner, unit tests, syntax gates, and `npm audit` run in CI on every push and PR.
 - Never commit `.env` files or real credentials — the scanner will catch them.
+
+## Google Sign-In & Corporate Email Policy
+
+- **Continue with Google** is available on login and signup via Google Identity Services. ID tokens are verified with `google-auth-library` (audience, issuer, `email`, `email_verified`, non-disposable domain).
+- **Manual (email/password) signup** is restricted to corporate/institutional domains:
+  - Corporate domains (e.g. `ongunakay.com`) → allowed.
+  - `gmail.com` / `googlemail.com` → redirected to Google Sign-In (`USE_GOOGLE_SIGNIN`).
+  - Other free webmail (yahoo, outlook, …) → rejected (`CORPORATE_EMAIL_REQUIRED`).
+  - Disposable/temporary domains → rejected (`DISPOSABLE_EMAIL_NOT_ALLOWED`).
+- **Account merging** (Case A/B/C): signing in with Google on an existing email/password account links the Google sub and upgrades the provider to `hybrid`; a Google-only account gets `password: null` and cannot log in via the password form (`400 USE_GOOGLE_SIGNIN`) until a password is linked via `/api/auth/link-password`.
+- New-user signups trigger a best-effort admin notification to `ADMIN_NOTIFY_EMAIL` (default `info@ongunakay.com`).
 
 See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy.
 

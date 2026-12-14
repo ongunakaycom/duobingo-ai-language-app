@@ -95,9 +95,10 @@ const props = defineProps({
   userName: { type: String, default: 'Alex' },
   userEmail: { type: String, default: 'alex@duobingo.app' },
   activeNav: { type: String, default: 'learn' },
+  authProvider: { type: String, default: 'local' },
 });
 
-const emit = defineEmits(['profile', 'settings', 'change-password', 'logout']);
+const emit = defineEmits(['profile', 'settings', 'change-password', 'logout', 'link-google', 'set-password']);
 
 const isProfileMenuOpen = ref(false);
 const profileWrapper = ref(null);
@@ -114,8 +115,19 @@ const menuItems = [
   { id: 'profile', icon: '👤', label: 'Profile' },
   { id: 'settings', icon: '⚙️', label: 'Settings' },
   { id: 'change-password', icon: '🔒', label: 'Change Password' },
+  ...accountLinkMenuItem(),
   { id: 'logout', icon: '🚪', label: 'Log Out', danger: true },
 ];
+
+function accountLinkMenuItem() {
+  if (props.authProvider === 'google') {
+    return [{ id: 'set-password', icon: '🔑', label: 'Set Password' }];
+  }
+  if (props.authProvider === 'local') {
+    return [{ id: 'link-google', icon: '🔗', label: 'Link Google Account' }];
+  }
+  return [];
+}
 
 const userInitial = computed(() => props.userName.charAt(0).toUpperCase());
 

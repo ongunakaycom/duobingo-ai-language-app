@@ -84,3 +84,16 @@ test('deploy workflow stays aligned with vercel.json', () => {
   assert.match(workflow, /VERCEL_PROJECT_ID_FRONTEND/);
   assert.match(workflow, /VERCEL_ORG_ID/);
 });
+
+test('CSP permits Google Identity Services', () => {
+  const cspEntry = (config.headers || []).find(
+    (header) => header.source === '/(.*)'
+  );
+  assert.ok(cspEntry, 'Missing catch-all headers entry');
+  const csp = cspEntry.headers.find((h) => h.key === 'Content-Security-Policy');
+  assert.ok(csp, 'Missing Content-Security-Policy header');
+  const value = csp.value;
+  assert.match(value, /accounts\.google\.com/, 'CSP script-src must allow accounts.google.com');
+  assert.match(value, /frame-src.*accounts\.google\.com/, 'CSP frame-src must allow accounts.google.com');
+  assert.match(value, /connect-src.*accounts\.google\.com/, 'CSP connect-src must allow accounts.google.com');
+});

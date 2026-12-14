@@ -15,6 +15,15 @@ async function authenticateUser({ email, password, UserModel }) {
     throw new AuthError('INVALID_CREDENTIALS', 'Invalid email or password.', 400);
   }
 
+  // Guard: Google-only accounts (password: null) cannot log in via password form.
+  if (!user.password) {
+    throw new AuthError(
+      'USE_GOOGLE_SIGNIN',
+      "This account uses Google Sign-In. Please click 'Continue with Google'.",
+      400
+    );
+  }
+
   const isMatch = await user.comparePassword(password);
   if (!isMatch) {
     throw new AuthError('INVALID_CREDENTIALS', 'Invalid email or password.', 400);

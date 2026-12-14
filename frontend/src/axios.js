@@ -110,6 +110,19 @@ const resendVerification = (email) =>
     .post('/auth/resend-verification', { email })
     .then((res) => res.data);
 
+const googleLogin = (credential) =>
+  axiosInstance
+    .post('/auth/google', { credential })
+    .then((res) => {
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+        if (res.data.user) {
+          localStorage.setItem('user', JSON.stringify(res.data.user));
+        }
+      }
+      return res.data;
+    });
+
 // =============================
 // AI API
 // =============================
@@ -142,6 +155,7 @@ export {
   axiosInstance,
   signUp,
   login,
+  googleLogin,
   verifyEmail,
   resendVerification,
   evaluateAnswer,

@@ -11,6 +11,9 @@
       @settings="handleSettings"
       @change-password="handleChangePassword"
       @logout="handleLogout"
+      @link-google="handleLinkGoogle"
+      @set-password="handleSetPassword"
+      :auth-provider="authProvider"
     />
 
     <!-- Loading -->
@@ -221,7 +224,30 @@ import VocabularyCard from './dashboard/VocabularyCard.vue';
 import TipsCard from './dashboard/TipsCard.vue';
 import LessonComplete from './dashboard/LessonComplete.vue';
 import ConfirmModal from './ui/ConfirmModal.vue';
-import { lessonsApi, progressApi } from '@/axios';
+import { lessonsApi, progressApi, googleLogin, axiosInstance } from '@/axios';
+
+// Dynamically load the Google Identity Services client script.
+function loadGoogleIdentityServices() {
+  return new Promise((resolve, reject) => {
+    if (window.google && window.google.accounts) {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+    if (existing) {
+      existing.onload = () => resolve();
+      existing.onerror = reject;
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
 
 export default {
   name: 'Lessons',
@@ -267,6 +293,9 @@ export default {
 
       showLogoutModal: false,
       showChangePasswordModal: false,
+      showSetPasswordModal: false,
+      setPassword: '',
+      authProvider: 'local',
     };
   },
   computed: {
@@ -597,7 +626,78 @@ export default {
 
     confirmLogout() {
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       this.$router.push('/');
+    },
+
+    // =========================
+    // ACCOUNT LINKING
+    // =========================
+    async handleLinkGoogle() {
+      // Trigger Google Sign-In to link this email/password account with Google.
+      try {
+        await loadGoogleIdentityServices();
+      } catch {
+        this.showErrorModal('Google Identity Services failed to load.');
+        return;
+      }
+
+      if (!window.google?.accounts?.id) {
+        this.showErrorModal('Google Sign-In is not available.');
+        return;
+      }
+
+      window.google.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) return;
+        window.google.accounts.id.retrieve((response) => {
+          if (response?.credential) {
+            this.completeGoogleLink(response.credential);
+          }
+        });
+      });
+    },
+
+    async completeGoogleLink(credential) {
+      try {
+        const data = await googleLogin(credential);
+        if (data?.token) {
+          const user = data.user || {};
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(user));
+          this.authProvider = user.authProvider || 'hybrid';
+          this.showErrorModal('Google account linked successfully.');
+        }
+      } catch (err) {
+        this.showErrorModal(
+          err?.response?.data?.message || 'Could not link Google account.'
+        );
+      }
+    },
+
+    handleSetPassword() {
+      this.showSetPasswordModal = true;
+    },
+
+    async submitSetPassword() {
+      if (!this.setPassword?.trim()) return;
+      try {
+        const data = await axiosInstance.post('/auth/link-password', {
+          password: this.setPassword,
+        });
+        if (data?.token) {
+          const user = data.user || {};
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(user));
+          this.authProvider = user.authProvider || 'hybrid';
+          this.showSetPasswordModal = false;
+          this.setPassword = '';
+          this.showErrorModal('Password set. You can now sign in with email or Google.');
+        }
+      } catch (err) {
+        this.showErrorModal(
+          err?.response?.data?.message || 'Could not set password.'
+        );
+      }
     },
   },
   async mounted() {

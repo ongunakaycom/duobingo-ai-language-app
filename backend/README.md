@@ -81,8 +81,10 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
 │   ├── ai/
 │   │   └── evaluate-answer.js    # POST /api/ai/evaluate-answer
 │   ├── auth/
-│   │   ├── login.js              # POST /api/auth/login
-│   │   ├── signup.js             # POST /api/auth/signup
+│   │   ├── login.js              # POST /api/auth/login (Google-only guard for password-less accounts)
+│   │   ├── signup.js             # POST /api/auth/signup (corporate email policy + admin notification)
+│   │   ├── google.js             # POST /api/auth/google (Google ID token verify + account merge)
+│   │   ├── link-password.js      # POST /api/auth/link-password (protected; link password to Google-only account)
 │   │   ├── verify-email.js       # GET/POST /api/auth/verify-email
 │   │   ├── resend-verification.js# POST /api/auth/resend-verification
 │   │   └── _errors.js            # Shared auth error helpers
@@ -100,15 +102,26 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
 │   └── requireAuth.js            # Serverless adapter
 │
 ├── models/
-│   ├── User.js                   # email, bcrypt password
+│   ├── User.js                   # email, optional password, googleSub, authProvider (local/google/hybrid)
 │   ├── Lesson.js                 # title, description, questions[], vocabulary[]
 │   └── Progress.js               # completedLessons[], stats
 │
-├── services/ai/
-│   ├── groq.js                   # Groq LLM client (JSON mode)
-│   ├── embeddings.js             # Local deterministic embeddings
-│   ├── schemas.js                # Zod guardrails
-│   └── vector.js                 # MongoDB Vector Search (RAG)
+├── services/
+│   ├── ai/
+│   │   ├── groq.js               # Groq LLM client (JSON mode)
+│   │   ├── embeddings.js         # Local deterministic embeddings
+│   │   ├── schemas.js            # Zod guardrails
+│   │   └── vector.js             # MongoDB Vector Search (RAG)
+│   ├── auth/
+│   │   ├── googleAuth.js         # verifyIdToken + findOrCreateGoogleUser (merge cases A/B/C)
+│   │   ├── emailPolicy.js        # disposable / free webmail blocklist, corporate enforcement
+│   │   ├── login.js              # authenticateUser (password==null → USE_GOOGLE_SIGNIN)
+│   │   ├── registration.js       # registerUser (email policy + admin notification)
+│   │   └── userLookup.js         # findUserById, isVerifiedUser
+│   ├── email/
+│   │   └── mailer.js             # Gmail API mailer + sendNewUserAdminNotification
+│   └── middleware/
+│       └── requireAuth.js
 │
 ├── scripts/
 │   └── seed-lessons.js           # Seed 6 lessons
@@ -129,6 +142,8 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
 | POST   | `/api/auth/login`            | ❌         | Login → returns JWT (1h expiry)             |
 | GET/POST | `/api/auth/verify-email`   | ❌         | Verify an account with the emailed token    |
 | POST   | `/api/auth/resend-verification` | ❌      | Resend a verification email (60s cooldown)  |
+| POST   | `/api/auth/google`              | ❌      | Verify Google ID token → sign in / sign up + merge |
+| POST   | `/api/auth/link-password`       | ✅      | Link a password to a Google-only account    |
 | GET    | `/api/lessons`               | ❌         | List all lessons (lean projection)          |
 | GET    | `/api/lessons?lessonId=X`    | ❌         | Get lesson detail (questions + vocabulary)  |
 | GET    | `/api/progress`              | ✅         | Get user progress (auto-creates)            |
@@ -136,7 +151,7 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
 | POST   | `/api/ai/evaluate-answer`    | ⚠️ Optional | AI grammar evaluation                       |
 
 > Vercel exposes every non-underscore file under `api/` as a function. Debug/demo
-> handlers were removed so only the seven production routes above are reachable.
+> handlers were removed so only the production routes above are reachable.
 > Shared code lives in `api/_lib/`, `api/_utils/`, and `api/auth/_errors.js`.
 
 ### Example Requests
@@ -321,6 +336,8 @@ MONGO_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/duobingo?retryW
 JWT_SECRET_KEY=<48-byte hex>
 GROQ_API_KEY=gsk_...
 GROQ_MODEL=llama-3.3-70b-versatile
+GOOGLE_CLIENT_ID=<google oauth web client id>
+ADMIN_NOTIFY_EMAIL=info@ongunakay.com
 GMAIL_CLIENT_ID=<oauth web client id>
 GMAIL_CLIENT_SECRET=<oauth web client secret>
 GMAIL_REFRESH_TOKEN=<refresh token with gmail.send scope>
@@ -342,6 +359,8 @@ NODE_ENV=development
 | `GMAIL_*`        | Gmail API OAuth + sender  | Required for signup verification email delivery                                           |
 | `APP_VERIFY_URL` | Frontend verification URL | Defaults to the production `/#/verify-email` route (never `localhost`)                    |
 | `ALLOWED_ORIGIN` | Extra CORS origins        | Optional, comma-separated; production frontend is always allowed                          |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID  | Audience used to verify Google ID tokens in `/api/auth/google`                            |
+| `ADMIN_NOTIFY_EMAIL` | Admin notification email | Defaults to `info@ongunakay.com`; receives best-effort new-user signup notifications      |
 | `EMBEDDING_DIMENSIONS` | Vector dimensions   | Optional; defaults to `768`, must match `vector_index`                                    |
 | `PORT`           | Local dev port            | Vercel ignores in production                                                              |
 | `NODE_ENV`       | Environment flag          |                                                                                           |

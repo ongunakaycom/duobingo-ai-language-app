@@ -36,4 +36,7 @@ project_file_structure.txt
 .vercel
 .env*
 
+# Google OAuth client secret JSON — never commit
+client_secret*.json
+
 !.env.example

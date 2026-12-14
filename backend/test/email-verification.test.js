@@ -221,7 +221,7 @@ test('signup surfaces a 502 when the verification email sender fails', async () 
 test('login blocks unverified accounts with HTTP 403 and EMAIL_NOT_VERIFIED', async () => {
   const UserModel = {
     async findOne() {
-      return fakeUser({ isEmailVerified: false });
+      return fakeUser({ isEmailVerified: false, password: 'secret123' });
     },
   };
 
@@ -240,7 +240,7 @@ test('login blocks unverified accounts with HTTP 403 and EMAIL_NOT_VERIFIED', as
 });
 
 test('login accepts verified accounts', async () => {
-  const user = fakeUser({ isEmailVerified: true });
+  const user = fakeUser({ isEmailVerified: true, password: 'secret123' });
   const UserModel = { async findOne() { return user; } };
 
   const result = await authenticateUser({
@@ -257,6 +257,7 @@ test('login rejects wrong passwords', async () => {
     async findOne() {
       return fakeUser({
         isEmailVerified: true,
+        password: 'secret123',
         async comparePassword() {
           return false;
         },

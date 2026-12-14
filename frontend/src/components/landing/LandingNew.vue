@@ -26,6 +26,7 @@
               @submit="handleLogin"
               @toggle-mode="toggleMode"
               @resend-verification="handleResendVerification"
+              @google-signin="handleGoogleSignIn"
             />
           </div>
         </div>
@@ -77,7 +78,7 @@
 </template>
 
 <script>
-import { login, signUp, resendVerification } from '@/axios';
+import { login, signUp, googleLogin, resendVerification } from '@/axios';
 
 import LoginHero from '@/components/login/LoginHero.vue';
 import LoginForm from '@/components/login/LoginForm.vue';
@@ -230,6 +231,52 @@ export default {
         }
       } finally {
         this.resendingVerification = false;
+      }
+    },
+
+    async handleGoogleSignIn({ credential, error }) {
+      this.error = '';
+      this.statusMessage = '';
+
+      if (error) {
+        this.error = error;
+        return;
+      }
+
+      if (!credential) {
+        this.error = 'Google Sign-In did not return a credential. Please try again.';
+        return;
+      }
+
+      this.isLoading = true;
+
+      try {
+        const data = await googleLogin(credential);
+
+        if (data?.token) {
+          setTimeout(() => {
+            this.$router.push('/lessons');
+          }, 800);
+          return;
+        }
+
+        this.error = data?.message || 'Google Sign-In failed. Please try again.';
+      } catch (err) {
+        const status = err?.response?.status;
+        const code = err?.response?.data?.code || err?.response?.data?.error;
+
+        if (status === 400 && code === 'USE_GOOGLE_SIGNIN') {
+          this.error = err?.response?.data?.message || 'Google Sign-In failed.';
+        } else if (status === 400 && code === 'DISPOSABLE_EMAIL_NOT_ALLOWED') {
+          this.error = err?.response?.data?.message || 'Disposable email addresses are not allowed.';
+        } else {
+          this.error =
+            err?.response?.data?.message ||
+            err?.response?.data?.error ||
+            'Google Sign-In failed. Please try again.';
+        }
+      } finally {
+        this.isLoading = false;
       }
     },
   },

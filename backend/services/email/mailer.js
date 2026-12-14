@@ -173,8 +173,111 @@ async function sendVerificationEmail({ to, verifyUrl, expiresAt, appName }) {
   return payload;
 }
 
+function buildAdminNotificationEmail({
+  to,
+  email,
+  username,
+  provider,
+  isVerified,
+  createdAt,
+  appName = 'Duobingo',
+}) {
+  const recipient = String(to || '').trim();
+  if (!/^[^\s<>@\r\n]+@[^\s<>@\r\n]+\.[^\s<>@\r\n]+$/.test(recipient)) {
+    throw new Error('A valid recipient email address is required');
+  }
+
+  const safeName = escapeHtml(appName);
+  const safeEmail = escapeHtml(email);
+  const safeUsername = escapeHtml(username || '—');
+  const safeProvider = escapeHtml(provider);
+  const verifiedText = isVerified ? 'verified immediately' : 'pending email verification';
+  const createdText = createdAt ? new Date(createdAt).toUTCString() : 'just now';
+
+  return {
+    subject: `New Duobingo signup: ${safeEmail}`,
+    text: [
+      `A new account signed up on ${appName}.`,
+      '',
+      `Email: ${safeEmail}`,
+      `Username: ${safeUsername}`,
+      `Provider: ${safeProvider}`,
+      `Status: ${verifiedText}`,
+      `Created: ${createdText}`,
+      '',
+      '— Duobingo system',
+    ].join('\n'),
+    html: `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f7f7f7;font-family:Arial,Helvetica,sans-serif;color:#3c3c3c;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px;">
+      <tr>
+        <td>
+          <h1 style="margin:0 0 16px;font-size:24px;color:#58cc02;">${safeName}</h1>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">A new account signed up on ${safeName}.</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            <tr><td style="padding:6px 0;color:#777;font-size:14px;"><strong>Email:</strong></td><td style="padding:6px 0;font-size:14px;">${safeEmail}</td></tr>
+            <tr><td style="padding:6px 0;color:#777;font-size:14px;"><strong>Username:</strong></td><td style="padding:6px 0;font-size:14px;">${safeUsername}</td></tr>
+            <tr><td style="padding:6px 0;color:#777;font-size:14px;"><strong>Provider:</strong></td><td style="padding:6px 0;font-size:14px;">${safeProvider}</td></tr>
+            <tr><td style="padding:6px 0;color:#777;font-size:14px;"><strong>Status:</strong></td><td style="padding:6px 0;font-size:14px;">${verifiedText}</td></tr>
+            <tr><td style="padding:6px 0;color:#777;font-size:14px;"><strong>Created:</strong></td><td style="padding:6px 0;font-size:14px;">${createdText}</td></tr>
+          </table>
+          <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#777;">— Duobingo system</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`,
+    to: recipient,
+  };
+}
+
+async function sendNewUserAdminNotification({
+  email,
+  username,
+  provider,
+  isVerified,
+  createdAt,
+  to = process.env.ADMIN_NOTIFY_EMAIL || 'info@ongunakay.com',
+  sendEmail = sendVerificationEmail,
+}) {
+  if (!to) {
+    console.error('[auth] ADMIN_NOTIFY_EMAIL not configured; skipping admin notification');
+    return;
+  }
+
+  const config = getGmailConfig();
+  const message = buildAdminNotificationEmail({
+    to,
+    email,
+    username,
+    provider,
+    isVerified,
+    createdAt,
+  });
+  const accessToken = await getAccessToken(config);
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ raw: buildRawMessage(message, config) }),
+  });
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const reason = payload.error?.message || `HTTP ${response.status}`;
+    throw new Error(`Gmail API admin notification failed: ${reason}`);
+  }
+
+  return payload;
+}
+
 module.exports = {
   buildVerificationEmail,
   getGmailConfig,
   sendVerificationEmail,
+  buildAdminNotificationEmail,
+  sendNewUserAdminNotification,
 };

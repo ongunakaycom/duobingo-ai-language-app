@@ -32,3 +32,6 @@ pnpm-debug.log*
 dist/
 build/
 *.local
+
+# Google OAuth client secret JSON — never commit
+client_secret*.json
