@@ -47,11 +47,13 @@ const userSchema = mongoose.models.User?.schema || new mongoose.Schema(
 );
 
 // 🔐 Hash password before saving — only when a password is actually present
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password') || !this.password) return next();
+// Mongoose 9.x promise-based pre hook: do NOT declare a `next` callback.
+// Declaring `next` on an async hook makes Mongoose pass `undefined`,
+// causing "TypeError: next is not a function" on save/create.
+userSchema.pre('save', async function () {
+  if (!this.isModified('password') || !this.password) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // 🔍 Instance method to validate password — returns false for Google-only accounts

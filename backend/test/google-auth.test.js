@@ -292,3 +292,29 @@ test('googleAuth: existing Google account by googleSub returns without merge or 
   assert.equal(result.adminNotificationSent, false);
   assert.equal(result.user.authProvider, 'google');
 });
+
+// ===========================================================================
+// Regression: Mongoose 9.x pre("save") hook must be promise-based (no `next`)
+// ===========================================================================
+
+test('regression: User pre("save") hook resolves without a `next` callback', async () => {
+  const User = require('../models/User');
+
+  // Locate the password-hashing pre-save hook on the compiled schema. It is
+  // the anonymous async hook (Mongoose 9 promise-based: no `next` param).
+  const saveHooks = User.schema.s.hooks._pres.get('save');
+  const passwordHook = saveHooks.find(
+    (h) => h.fn.constructor.name === 'AsyncFunction' && h.fn.length === 0 && h.fn.name === ''
+  );
+  assert.ok(passwordHook, 'expected an anonymous async pre("save") password hook');
+
+  const hook = passwordHook.fn;
+
+  // Google-only user: password is null -> hook must return early. Before the
+  // fix this threw "TypeError: next is not a function" because `next` was
+  // undefined for promise-based Mongoose 9 hooks.
+  await hook.call({ isModified: () => false, password: null });
+
+  // Local user: password set -> hook must hash and complete without `next`.
+  await hook.call({ isModified: () => true, password: 'plain-password' });
+});
