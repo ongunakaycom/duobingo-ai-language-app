@@ -143,10 +143,10 @@ export default {
         {
           icon: 'globe2',
           color: 'blue',
-          title: 'Over 30 Languages',
+          title: 'Spanish Curriculum',
           description:
-            'From Spanish and Japanese to high-demand business German and conversational Mandarin. Switch between multiple tongues anytime with one login.',
-          linkText: 'Browse full catalog',
+            'Learn Spanish with bite-sized, gamified lessons built around real-world dialogue and spaced repetition. Additional language packs are planned.',
+          linkText: 'Start learning',
         },
         {
           icon: 'lightning-charge',
@@ -204,7 +204,7 @@ export default {
 
         if (data?.requiresEmailVerification || !this.isLoginMode) {
           this.pendingEmail = data?.email || email;
-          this.statusMessage = this.$t('auth_verification_pending');
+          this.statusMessage = 'Account created. Check your inbox and click the verification link before signing in.';
           this.showResendVerification = true;
           this.isLoginMode = true;
         }
@@ -213,19 +213,19 @@ export default {
         const code = err?.response?.data?.code || err?.response?.data?.error;
 
         if (status === 403 && code === 'EMAIL_NOT_VERIFIED') {
-          this.error = this.$t('auth_email_not_verified');
+          this.error = 'Please verify your email address before signing in. Check your inbox or resend the verification email.';
           this.pendingEmail = err?.response?.data?.email || email;
           this.showResendVerification = true;
         } else if (status === 401) {
           this.error =
             err?.response?.data?.message ||
             err?.response?.data?.error ||
-            this.$t('auth_invalid_credentials');
+            'Invalid email or password.';
         } else {
           this.error =
             err?.response?.data?.message ||
             err?.response?.data?.error ||
-            this.$t('auth_generic_error');
+            'Something went wrong. Please try again.';
         }
       } finally {
         this.isLoading = false;
@@ -242,15 +242,15 @@ export default {
 
       try {
         await resendVerification(targetEmail);
-        this.statusMessage = this.$t('auth_verification_email_sent');
+        this.statusMessage = 'If an unverified account exists for this address, a new verification email is on its way.';
       } catch (err) {
         if (err?.response?.status === 429) {
-          this.error = this.$t('auth_verification_rate_limited');
+          this.error = 'Please wait a moment before requesting another email.';
         } else {
           this.error =
             err?.response?.data?.message ||
             err?.response?.data?.error ||
-            this.$t('auth_generic_error');
+            'Something went wrong. Please try again.';
         }
       } finally {
         this.resendingVerification = false;

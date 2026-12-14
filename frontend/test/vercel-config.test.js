@@ -71,7 +71,7 @@ test('hashed assets are immutable and index.html is never cached', () => {
   assert.equal(
     (config.headers || []).some((header) => header.source === '/locales/(.*)'),
     false,
-    'public locale assets are no longer shipped; JSON is bundled from src/locales'
+    'no /locales headers are shipped; locale JSON was removed entirely',
   );
 });
 

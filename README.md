@@ -15,7 +15,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 
 ## Highlights
 
-- **Multi-language UI** — English, Spanish, German, and Turkish locales with full parity checks in CI.
+- **English-only UI** — the interface is in English; the learning curriculum currently features Spanish lessons (additional language packs planned).
 - **AI-powered feedback** — Groq (`llama-3.3-70b-versatile`) evaluates learner sentences with CEFR-aligned grammar feedback, validated by strict Zod schemas.
 - **Mandatory email verification** — new signups receive a verification email sent through the **Gmail API** (OAuth `gmail.send`, lazily refreshed access tokens, per-invocation caching). Login returns `403 EMAIL_NOT_VERIFIED` until the account is confirmed.
 - **Zero-friction legacy migration** — accounts created before the verification cutover are grandfathered and flipped to verified in a one-way, idempotent migration on the first database connection. Nobody has to re-verify.
@@ -28,7 +28,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Vue 3, Vite 8, Pinia, Vue Router, Vue I18n, Bootstrap 5, Axios |
+| Frontend | Vue 3, Vite 8, Pinia, Vue Router, Bootstrap 5, Axios |
 | Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Gmail API OAuth, Serverless-http |
 | AI | Groq API (`llama-3.3-70b-versatile`) |
 | Email | Gmail API (`gmail.send` OAuth scope) |
@@ -43,7 +43,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 ┌────────────────────────────┐        ┌─────────────────────────────────────┐
 │  Vue 3 SPA (this repo)     │  HTTPS │  Vercel Serverless (backend/)       │
 │  duobingo-ai-language-app  ├───────►│  duolingo-vue-backend (project)     │
-│  Pinia · Vue I18n · Axios  │  JWT   │  7 functions: auth / lessons /      │
+│  Pinia · Axios  │  JWT   │  7 functions: auth / lessons /      │
 └────────────────────────────┘        │  progress / ai                      │
                                       └───────┬───────────┬─────────────────┘
                                               │           │
@@ -84,7 +84,6 @@ duobingo-monorepo/
 │   │   ├── components/            # Landing, lessons, dashboard, UI
 │   │   ├── views/                 # Route-level views (Home, VerifyEmail)
 │   │   ├── store/                 # Pinia stores
-│   │   ├── locales/               # i18n messages (en, es, de, tr)
 │   │   ├── axios.js               # API client + JWT interceptor
 │   │   ├── router.js
 │   │   └── main.js
@@ -203,7 +202,7 @@ node scripts/seed-lessons.js
 
 ## Testing
 
-Both workspaces use Node's built-in test runner — no extra test framework required. **58 tests total (45 backend, 13 frontend), all green in CI.**
+Both workspaces use Node's built-in test runner — no extra test framework required. **52 tests total (45 backend, 7 frontend), all green in CI.**
 
 ```bash
 npm run test --workspace=backend
@@ -217,7 +216,7 @@ Current coverage includes:
 - Legacy account grandfathering (`isLegacyAccount` + idempotent DB migration)
 - Groq AI evaluation client (`callGroqJSON`), strict Zod schema validation, and deterministic local embeddings
 - CORS wrapper preflight and normal request handling
-- Frontend language store, locale parity (`en`, `es`, `de`, `tr`), Vercel config, and auth/verification UI & router checks
+- Frontend Vercel config, auth/verification UI & router checks
 
 ## CI/CD Pipeline
 

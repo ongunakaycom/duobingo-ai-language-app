@@ -41,7 +41,7 @@ test('login and verification views handle unverified accounts and resend flow', 
   assert.match(landingSource, /resendVerification/);
 
   assert.match(formSource, /resend-verification/);
-  assert.match(formSource, /auth_verification_resend/);
+  assert.match(formSource, /Resend verification email/);
 
   assert.ok(verifySource.startsWith('<template>'));
   assert.match(verifySource, /\/auth\/verify-email/);

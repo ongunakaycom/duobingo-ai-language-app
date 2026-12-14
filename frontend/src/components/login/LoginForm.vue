@@ -3,7 +3,7 @@
     <!-- Email -->
     <div class="login-form__field">
       <label for="login-email" class="login-form__label">
-        {{ t('auth_email_label') }}
+        Email
       </label>
       <div class="login-form__input-wrap">
         <i class="bi bi-envelope login-form__icon"></i>
@@ -23,10 +23,10 @@
     <div class="login-form__field">
       <div class="login-form__label-row">
         <label for="login-password" class="login-form__label">
-          {{ t('auth_password_label') }}
+          Password
         </label>
         <a href="#" class="login-form__forgot" @click.prevent>
-          {{ t('auth_forgot_password') }}
+          Forgot?
         </a>
       </div>
       <div class="login-form__input-wrap">
@@ -43,7 +43,7 @@
         <button
           type="button"
           class="login-form__toggle-password"
-          :aria-label="showPassword ? t('auth_hide_password') : t('auth_show_password')"
+          :aria-label="showPassword ? 'Hide password' : 'Show password'"
           @click="showPassword = !showPassword"
         >
           <i :class="['bi', showPassword ? 'bi-eye-slash' : 'bi-eye']"></i>
@@ -71,7 +71,7 @@
       :disabled="resending || !email.trim()"
       @click="handleResend"
     >
-      {{ resending ? t('auth_verification_resending') : t('auth_verification_resend') }}
+      {{ resending ? 'Sending...' : 'Resend verification email' }}
     </TactileButton>
 
     <!-- Submit -->
@@ -83,8 +83,8 @@
       :disabled="loading"
     >
       {{ loading
-          ? (isLoginMode ? t('auth_logging_in') : t('auth_creating_account'))
-          : (isLoginMode ? t('auth_login') : t('auth_signup')) }}
+          ? (isLoginMode ? 'Logging in...' : 'Creating account...')
+          : (isLoginMode ? 'Login' : 'Create Account') }}
     </TactileButton>
 
     <!-- Secondary -->
@@ -95,24 +95,21 @@
       block
       @click="$emit('toggle-mode')"
     >
-      {{ isLoginMode ? t('auth_toggle_to_signup') : t('auth_toggle_to_login') }}
+      {{ isLoginMode ? 'I don\'t have an account' : 'I already have an account' }}
     </TactileButton>
 
     <!-- Terms -->
     <p class="login-form__terms">
-      {{ t('auth_terms_prefix') }}
-      <a href="#" @click.prevent>Terms</a> {{ t('auth_terms_and') }}
-      <a href="#" @click.prevent>Privacy</a>{{ t('auth_terms_suffix') }}
+      By signing in, you agree to DuoBingo's
+      <a href="#" @click.prevent>Terms</a> and
+      <a href="#" @click.prevent>Privacy</a>.
     </p>
   </form>
 </template>
 
 <script setup>
 import { ref } from 'vue';
-import { useI18n } from 'vue-i18n';
 import TactileButton from '@/components/ui/TactileButton.vue';
-
-const { t } = useI18n();
 
 const props = defineProps({
   loading: { type: Boolean, default: false },

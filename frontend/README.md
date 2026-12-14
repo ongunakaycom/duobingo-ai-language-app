@@ -6,7 +6,6 @@
 [![Vercel](https://img.shields.io/badge/Vercel-Live-000000?logo=vercel&logoColor=white)](https://duobingo-is-a-duolingo-inspired-web-application.vercel.app)
 [![Pinia](https://img.shields.io/badge/Pinia-4-FFD859?logo=pinia&logoColor=white)](https://pinia.vuejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-
 Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning platform. Features real-time grammar evaluation via an LLM backend, gamified lesson paths, and a fully modernized build pipeline — **34x faster** than the legacy Vue CLI setup, with **0 known vulnerabilities**.
 
 ---
@@ -40,12 +39,11 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 │  │  ├── Dashboard.vue          (profile + start)            │   │
 │  │  ├── Lessons.vue            (lesson path + quiz)         │   │
 │  │  ├── AIFeedback.vue         (real-time AI eval)          │   │
-│  │  ├── LanguageSelection.vue  (i18n switcher)              │   │
 │  │  └── Landing*.vue           (marketing)                  │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                 │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │  State (Pinia) + i18n (Vue-i18n 11) + UI (Bootstrap 5)   │   │
+│  │  State (Pinia) + UI (Bootstrap 5)                        │   │
 │  └──────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────┘
                             │
@@ -72,7 +70,6 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 | Build     | **Vite 8**                  | Replaced Vue CLI 5 (Webpack) → **34x faster**   |
 | Router    | Vue Router 5                | Hash history (no server rewrite needed)         |
 | State     | Pinia 4                     | Type-safe, modular stores                       |
-| i18n      | Vue i18n 11                 | EN / ES / DE / TR (Composition API mode)        |
 | UI        | Bootstrap 5 + Bootstrap-Vue-3 | Rapid, accessible components                  |
 | Icons     | Bootstrap Icons             | Self-hosted webfont (~134 KB)                   |
 | HTTP      | Axios                       | Interceptors for JWT + error logging            |
@@ -88,7 +85,7 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 ├── public/                            # Static assets (favicon, robots, manifest)
 ├── src/
 │   ├── axios.js                       # Axios instance + JWT interceptor + API methods
-│   ├── main.js                        # App entry (Vue, Router, Pinia, i18n, Bootstrap)
+│   ├── main.js                        # App entry (Vue, Router, Pinia, Bootstrap)
 │   ├── router.js                      # Route definitions + auth guards
 │   ├── App.vue                        # Root component
 │   ├── duobingo.svg
@@ -96,9 +93,6 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 │   │   ├── duo.png
 │   │   ├── duo-banner.png
 │   │   ├── Duolingo_logo.svg.png
-│   │   ├── german-flag.png
-│   │   ├── tr-flag.png
-│   │   └── us-flag.png
 │   ├── components/
 │   │   ├── AIFeedback.vue             # Real-time AI evaluation card
 │   │   ├── AppFooter.vue
@@ -107,15 +101,8 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 │   │   ├── LandingFeatures.vue
 │   │   ├── LandingJumbotron.vue
 │   │   ├── LandingWrapper.vue
-│   │   ├── LanguageSelection.vue      # i18n switcher
 │   │   └── Lessons.vue                # Lesson path + quiz + AI feedback
-│   ├── locales/                       # Single source of truth (bundled by Vite)
-│   │   ├── en.json
-│   │   ├── es.json
-│   │   ├── de.json
-│   │   └── tr.json
-│   ├── store/
-│   │   └── language.js                # Pinia store (language preference)
+│   ├── store/                         # Pinia stores
 │   └── views/
 │       └── Home.vue                   # Landing / login
 ├── eslint.config.js                   # ESLint 9 flat config
@@ -174,12 +161,6 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 ```
-
-### 5. i18n (EN / ES / DE / TR)
-
-Language switcher in the header. Preference persisted to `localStorage`.
-
----
 
 ## 🧩 Frontend ↔ Backend Contract
 
@@ -324,7 +305,7 @@ This project migrated from **Vue CLI 5 (Webpack)** to **Vite 8** in a single ref
 
 - [x] Vue 3 + Composition API
 - [x] Pinia state management
-- [x] i18n (EN / ES / DE / TR)
+- [x] English UI + Spanish curriculum (more languages planned)
 - [x] Vite 8 migration
 - [x] AI Feedback component
 - [x] Real-time grammar eval via backend LLM
