@@ -3,11 +3,13 @@ const { callGroqJSON } = require('../../services/ai/groq');
 const { EvaluationSchema, validate } = require('../../services/ai/schemas');
 const { logMistake, findSimilarMistakes } = require('../../services/ai/vector');
 const { optionalAuth } = require('../../middleware/requireAuth');
+const { applyCors } = require('../_utils/cors');
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, {
+    methods: 'POST, OPTIONS',
+    headers: 'Content-Type, Authorization',
+  });
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {

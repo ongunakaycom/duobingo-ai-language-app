@@ -2,12 +2,14 @@
 const connectDB = require('./_lib/database');
 const Lesson = require('../models/Lesson');
 const { optionalAuth } = require('../middleware/requireAuth');
+const { applyCors } = require('./_utils/cors');
 
 module.exports = async (req, res) => {
   // CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, {
+    methods: 'GET, OPTIONS',
+    headers: 'Content-Type, Authorization',
+  });
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') {

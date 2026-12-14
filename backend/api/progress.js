@@ -4,14 +4,16 @@ const connectDB = require('./_lib/database');
 const Progress = require('../models/Progress');
 const Lesson = require('../models/Lesson'); // ← CRITICAL: register Lesson model for populate()
 const { requireAuth } = require('../middleware/requireAuth');
+const { applyCors } = require('./_utils/cors');
 
 module.exports = async (req, res) => {
   // =============================
   // CORS
   // =============================
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res, {
+    methods: 'GET, POST, OPTIONS',
+    headers: 'Content-Type, Authorization',
+  });
 
   if (req.method === 'OPTIONS') return res.status(204).end();
 

@@ -56,6 +56,24 @@ test('verification tokens are cryptographically random, hashed and expiring', ()
   );
 });
 
+test('buildVerificationUrl defaults to the production app, never localhost', () => {
+  const original = process.env.APP_VERIFY_URL;
+  delete process.env.APP_VERIFY_URL;
+
+  try {
+    const url = buildVerificationUrl('abc123');
+    assert.match(
+      url,
+      /^https:\/\/duobingo-is-a-duolingo-inspired-web-application\.vercel\.app\//
+    );
+    assert.equal(url.includes('localhost'), false);
+    assert.match(url, /token=abc123$/);
+  } finally {
+    if (original === undefined) delete process.env.APP_VERIFY_URL;
+    else process.env.APP_VERIFY_URL = original;
+  }
+});
+
 test('buildVerificationUrl appends the token to the configured hash route', () => {
   const original = process.env.APP_VERIFY_URL;
   process.env.APP_VERIFY_URL = 'http://localhost:8080/#/verify-email';

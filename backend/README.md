@@ -47,7 +47,7 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
    └─► vector.js     → MongoDB Vector Search (RAG)
             │
             ▼
-[ MongoDB Atlas — Cluster0 / DUOLINGO DB ]
+[ MongoDB Atlas — Cluster0 / duobingo DB ]
    ├─► users     (bcrypt hashed)
    ├─► lessons   (6 seeded)
    ├─► progress  (per-user, unique index)
@@ -65,7 +65,7 @@ Serverless backend for an AI-native language learning platform. Combines **Groq*
 | LLM         | Groq `llama-3.3-70b-versatile`   | JSON mode, low latency, free tier             |
 | Embeddings  | Local feature hashing            | 768-dim, no external API or API key           |
 | Vector DB   | MongoDB Atlas Vector Search      | Same cluster, no extra service                |
-| Database    | MongoDB Atlas (M0)               | Multi-DB isolation (`dbName: 'DUOLINGO'`)     |
+| Database    | MongoDB Atlas (M0)               | Isolated `duobingo` database from `MONGO_URI` |
 | ODM         | Mongoose 9                       | Schema validation, `.lean()` reads            |
 | Auth        | JWT + bcrypt                     | Stateless, 1h expiry, 10-round hashing        |
 | Validation  | Zod                              | LLM output guardrails                         |
@@ -317,7 +317,7 @@ npx vercel dev
 ### Environment
 
 ```env
-MONGO_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/DUOLINGO?retryWrites=true&w=majority
+MONGO_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/duobingo?retryWrites=true&w=majority
 JWT_SECRET_KEY=<48-byte hex>
 GROQ_API_KEY=gsk_...
 GROQ_MODEL=llama-3.3-70b-versatile
@@ -328,18 +328,20 @@ GMAIL_SENDER=info@ongunakay.com
 GMAIL_FROM_NAME=Duobingo
 APP_VERIFY_URL=https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/#/verify-email
 EMAIL_VERIFICATION_TTL_HOURS=24
+ALLOWED_ORIGIN=
 PORT=5000
 NODE_ENV=development
 ```
 
 | Variable         | Purpose                   | Notes                                                                                     |
 | ---------------- | ------------------------- | ----------------------------------------------------------------------------------------- |
-| `MONGO_URI`      | MongoDB Atlas connection  | Must include `/DUOLINGO`                                                                  |
+| `MONGO_URI`      | MongoDB Atlas connection  | Must include `/duobingo`                                                                  |
 | `JWT_SECRET_KEY` | JWT signing               | Generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `GROQ_API_KEY`   | Groq LLM                  | https://console.groq.com/keys                                                             |
 | `GROQ_MODEL`     | Groq model ID             | Defaults to `llama-3.3-70b-versatile`                                                     |
 | `GMAIL_*`        | Gmail API OAuth + sender  | Required for signup verification email delivery                                           |
-| `APP_VERIFY_URL` | Frontend verification URL | Defaults to the production `/#/verify-email` route                                        |
+| `APP_VERIFY_URL` | Frontend verification URL | Defaults to the production `/#/verify-email` route (never `localhost`)                    |
+| `ALLOWED_ORIGIN` | Extra CORS origins        | Optional, comma-separated; production frontend is always allowed                          |
 | `EMBEDDING_DIMENSIONS` | Vector dimensions   | Optional; defaults to `768`, must match `vector_index`                                    |
 | `PORT`           | Local dev port            | Vercel ignores in production                                                              |
 | `NODE_ENV`       | Environment flag          |                                                                                           |
@@ -362,14 +364,14 @@ NODE_ENV=development
 | `progress` | `{ userId (unique), completedLessons[], totalXP, streakDays, accuracy, wordsLearned, lastAccessed }`    |
 | `mistakes` | `{ userId (indexed), rule, text, embedding[768], createdAt }` — Vector index: `vector_index`            |
 
-> **Multi-DB isolation:** The Atlas cluster hosts other databases (`admin`, `crypto_db`, `local`). All Mongoose connections pin `dbName: 'DUOLINGO'` so this project cannot accidentally write to other databases.
+> **Multi-DB isolation:** The dedicated Atlas project hosts only this application. Mongoose uses the database name embedded in `MONGO_URI` (`/duobingo`); no code path hardcodes a database name, so the app can never fall back to a shared `DUOLINGO` database.
 
 **Serverless connection pattern:**
 
 ```javascript
 // services/ai/vector.js + api/_lib/database.js
 if (mongoose.connection.readyState === 1) return;  // Reuse existing
-await mongoose.connect(process.env.MONGO_URI, { dbName: 'DUOLINGO' });
+await mongoose.connect(process.env.MONGO_URI);     // database comes from /duobingo
 ```
 
 ---
@@ -379,8 +381,8 @@ await mongoose.connect(process.env.MONGO_URI, { dbName: 'DUOLINGO' });
 - **JWT (HS256)** — 1h expiry, stateless verification
 - **bcrypt (10 rounds)** — password hashing
 - **Zod guardrails** — LLM output validation
-- **CORS** — configured per endpoint
-- **Multi-DB isolation** — `dbName: 'DUOLINGO'` pinned in every connect
+- **CORS** — explicit allowlist: the production frontend origin, optional `ALLOWED_ORIGIN` overrides, and `localhost` only outside production; `Vary: Origin` is always set
+- **Multi-DB isolation** — the `duobingo` database comes from `MONGO_URI`, never hardcoded
 - **Secret rotation** — Vercel's "Save as Secret" (encrypted at rest)
 - **Idempotent serverless connection** — prevents pool exhaustion across cold starts
 - **Function limit optimization** — private helpers moved to `_lib/` and `_utils/` (Vercel treats `_`-prefixed paths as non-routable)
