@@ -41,13 +41,10 @@ Out of scope:
 
 ## Security Measures in Place
 
-- **Dependabot**: Weekly dependency updates for `frontend/` and `backend/`, plus monthly GitHub Actions updates.
-- **npm audit**: Runs on every push and pull request to `main` (CI job `security-audit`).
-- **Gitleaks**: Secret scanning of Git history on every push and pull request (CI job `gitleaks`).
-- **Trivy**: Filesystem vulnerability scan on every push and pull request (CI job `trivy`).
-- **Dependency Review**: Blocks high-severity vulnerable/malicious packages from being merged (CI job `dependency-review`).
-- **Zizmor**: GitHub Actions workflow hardening on every push and pull request (CI job `workflow-hardening`).
-- **Code scanning**: Gitleaks SARIF results uploaded to GitHub Security tab.
+- **Dependabot**: Weekly npm updates from the workspace root, plus monthly GitHub Actions updates.
+- **Secret scan**: A dependency-free scanner checks tracked files for committed secrets on every push and pull request (CI job `secret-scan`).
+- **Backend CI**: Syntax checks, unit tests, and `npm audit` on every push and pull request (CI job `backend`).
+- **Frontend CI**: ESLint, production build, and `npm audit` on every push and pull request (CI job `frontend`).
 
 ## Disclosure Policy
 
