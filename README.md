@@ -11,7 +11,7 @@
 
 Duobingo is a Duolingo-inspired language learning platform built as an npm-workspaces monorepo. The Vue 3 client delivers a responsive, gamified learning experience, while the Express-style backend runs as Vercel serverless functions backed by MongoDB, Gmail API, and Groq.
 
-**Live:** [App](https://duobingo-is-a-duolingo-inspired-web-application.vercel.app) · [API](https://duolingo-vue-backend.vercel.app/api/testConnection)
+**Live:** [App](https://duobingo-is-a-duolingo-inspired-web-application.vercel.app) · [API](https://duolingo-vue-backend.vercel.app/api/lessons)
 
 ## Highlights
 
@@ -33,7 +33,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | AI | Groq API (`llama-3.3-70b-versatile`) |
 | Email | Gmail API (`gmail.send` OAuth scope) |
 | Database | MongoDB / MongoDB Atlas (Vector Search) |
-| Deployment | Vercel — frontend from this repo, backend from [duolingo-vue-backend](https://github.com/ongunakaycom/duolingo-vue-backend) |
+| Deployment | Vercel — frontend and `backend/` from this monorepo (project `duolingo-vue-backend`) |
 | CI/CD | GitHub Actions (secret scanning, tests, lint, build, npm audit) |
 | Package manager | npm workspaces |
 
@@ -41,9 +41,9 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 
 ```text
 ┌────────────────────────────┐        ┌─────────────────────────────────────┐
-│  Vue 3 SPA (this repo)     │  HTTPS │  Vercel Serverless (backend repo)   │
-│  duobingo-ai-language-app  ├───────►│  duolingo-vue-backend               │
-│  Pinia · Vue I18n · Axios  │  JWT   │  9 functions: auth / lessons /      │
+│  Vue 3 SPA (this repo)     │  HTTPS │  Vercel Serverless (backend/)       │
+│  duobingo-ai-language-app  ├───────►│  duolingo-vue-backend (project)     │
+│  Pinia · Vue I18n · Axios  │  JWT   │  7 functions: auth / lessons /      │
 └────────────────────────────┘        │  progress / ai                      │
                                       └───────┬───────────┬─────────────────┘
                                               │           │
@@ -53,7 +53,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
                                     └────────────┘   └───────────────────┘
 ```
 
-Every push to `main` triggers two GitHub-integrated Vercel deployments: the SPA from this repository and the API from the backend repository (`backend/` here is kept in sync with it). No manual deploy steps.
+Every push to `main` triggers two GitHub-integrated Vercel deployments from this repository: the SPA (`frontend/`) and the API (`backend/`). No manual deploy steps.
 
 ## Email Verification Flow
 
@@ -91,7 +91,7 @@ duobingo-monorepo/
 │   ├── test/                      # Frontend unit tests (node:test)
 │   ├── eslint.config.js
 │   └── vite.config.js
-├── backend/                       # Kept in sync with duolingo-vue-backend
+├── backend/                       # Vercel serverless API (project: duolingo-vue-backend)
 │   ├── api/                       # Vercel serverless handlers
 │   │   ├── auth/                  # signup, login, verify-email, resend-verification
 │   │   ├── ai/                    # evaluate-answer
@@ -245,15 +245,12 @@ Deployments are fully GitHub-integrated — push to `main` and Vercel does the r
 | Artifact | Repository | Vercel project | Trigger |
 |----------|-----------|----------------|---------|
 | Frontend SPA | `duobingo-ai-language-app` (this repo) | `duobingo-is-a-duolingo-inspired-web-application` | push to `main` |
-| Backend API | `duolingo-vue-backend` | `duolingo-vue-backend` | push to `main` |
+| Backend API | `duobingo-ai-language-app` (`backend/`) | `duolingo-vue-backend` | push to `main` |
 
-Keep `backend/` in this monorepo and the backend repository in sync (the
-backend repo is the deployed source of truth for the API).
-
-The repository also ships [deploy workflow files](.github/workflows/) for
-frontend and backend; their Vercel steps stay skipped until `VERCEL_TOKEN`,
-`VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID_*` secrets are added to the GitHub
-repository, so today production is driven by Vercel's Git integration.
+The repository ships [deploy workflow files](.github/workflows/) for frontend
+and backend. They deploy to Vercel Production on every push to `main` (the
+required `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID_*` secrets are
+configured), alongside Vercel's Git integration.
 
 Manual deployment, if ever needed:
 
@@ -261,7 +258,7 @@ Manual deployment, if ever needed:
 # Frontend (from repository root)
 npx vercel deploy --prod
 
-# Backend (from the backend repository)
+# Backend (from backend/)
 npx vercel deploy --prod
 ```
 
@@ -277,7 +274,6 @@ npx vercel deploy --prod
 | `GET` | `/api/progress` | Fetch the current user's progress | Yes |
 | `POST` | `/api/progress` | Record XP, words, accuracy, and completed lesson | Yes |
 | `POST` | `/api/ai/evaluate-answer` | Evaluate a sentence with Groq | Optional |
-| `GET` | `/api/testConnection` | MongoDB health check | No |
 
 Authenticated requests use:
 
@@ -341,7 +337,7 @@ This project is licensed under the [MIT License](LICENSE).
 ## Contact
 
 - GitHub: [ongunakaycom](https://github.com/ongunakaycom)
-- Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — frontend lives here; the API deploys from [duolingo-vue-backend](https://github.com/ongunakaycom/duolingo-vue-backend).
+- Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — the Vue frontend and the `backend/` serverless API deploy from this monorepo.
 
 ---
 

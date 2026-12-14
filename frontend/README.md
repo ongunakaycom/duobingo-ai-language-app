@@ -16,7 +16,7 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 | Environment       | URL                                                                                     |
 | ----------------- | --------------------------------------------------------------------------------------- |
 | **Production**    | https://duobingo-is-a-duolingo-inspired-web-application.vercel.app                      |
-| **Backend API**   | Private Repo                                               |
+| **Backend API**   | https://duolingo-vue-backend.vercel.app                     |
 
 ---
 
@@ -56,7 +56,7 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 │                                                                 │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │  AI Layer                                                │   │
-│  │  └── Gemini 3.5 Flash + MongoDB Atlas Vector Search (RAG)│   │
+│  │  └── Groq LLM + local embeddings + Atlas Vector Search  │   │
 │  └──────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────┘
 
@@ -72,7 +72,7 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 | Build     | **Vite 8**                  | Replaced Vue CLI 5 (Webpack) → **34x faster**   |
 | Router    | Vue Router 5                | Hash history (no server rewrite needed)         |
 | State     | Pinia 4                     | Type-safe, modular stores                       |
-| i18n      | Vue i18n 11                 | EN / ES (Composition API mode)                  |
+| i18n      | Vue i18n 11                 | EN / ES / DE / TR (Composition API mode)        |
 | UI        | Bootstrap 5 + Bootstrap-Vue-3 | Rapid, accessible components                  |
 | Icons     | Bootstrap Icons             | Self-hosted webfont (~134 KB)                   |
 | HTTP      | Axios                       | Interceptors for JWT + error logging            |
@@ -109,9 +109,11 @@ Production-grade **Vue 3 + Vite 8** frontend for an AI-native language learning 
 │   │   ├── LandingWrapper.vue
 │   │   ├── LanguageSelection.vue      # i18n switcher
 │   │   └── Lessons.vue                # Lesson path + quiz + AI feedback
-│   ├── locales/
+│   ├── locales/                       # Single source of truth (bundled by Vite)
 │   │   ├── en.json
-│   │   └── es.json
+│   │   ├── es.json
+│   │   ├── de.json
+│   │   └── tr.json
 │   ├── store/
 │   │   └── language.js                # Pinia store (language preference)
 │   └── views/
@@ -173,7 +175,7 @@ axiosInstance.interceptors.request.use((config) => {
 });
 ```
 
-### 5. i18n (EN / ES)
+### 5. i18n (EN / ES / DE / TR)
 
 Language switcher in the header. Preference persisted to `localStorage`.
 
@@ -322,7 +324,7 @@ This project migrated from **Vue CLI 5 (Webpack)** to **Vite 8** in a single ref
 
 - [x] Vue 3 + Composition API
 - [x] Pinia state management
-- [x] i18n (EN / ES)
+- [x] i18n (EN / ES / DE / TR)
 - [x] Vite 8 migration
 - [x] AI Feedback component
 - [x] Real-time grammar eval via backend LLM

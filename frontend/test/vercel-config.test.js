@@ -44,8 +44,6 @@ test('SPA fallback only rewrites explicit app routes', () => {
   for (const asset of [
     '/assets/index-abc123.js',
     '/assets/index-abc123.css',
-    '/locales/en.json',
-    '/locales/tr.json',
     '/api/auth/login',
     '/favicon.ico',
     '/manifest.json',
@@ -70,7 +68,11 @@ test('hashed assets are immutable and index.html is never cached', () => {
     assert.match(headerValue(source), /no-store/);
   }
 
-  assert.match(headerValue('/locales/(.*)'), /max-age=3600/);
+  assert.equal(
+    (config.headers || []).some((header) => header.source === '/locales/(.*)'),
+    false,
+    'public locale assets are no longer shipped; JSON is bundled from src/locales'
+  );
 });
 
 test('deploy workflow stays aligned with vercel.json', () => {

@@ -14,7 +14,7 @@ We take the security of **duobingo-ai-language-app** seriously. If you discover 
 ### How to report
 
 1. **Do not** open a public GitHub issue for security vulnerabilities.
-2. Email the maintainer at **[ongun@akay.com](mailto:ongun@akay.com)** with the subject line `SECURITY: duobingo-ai-language-app`.
+2. Email the maintainer at **[info@ongunakay.com](mailto:info@ongunakay.com)** with the subject line `SECURITY: duobingo-ai-language-app`.
 3. Include as much detail as you can:
    - Description of the vulnerability
    - Steps to reproduce
@@ -56,5 +56,5 @@ We follow coordinated vulnerability disclosure. We will not take legal action ag
 ## Contact
 
 - Maintainer: **ONGUN AKAY**
-- Email: [ongun@akay.com](mailto:ongun@akay.com)
+- Email: [info@ongunakay.com](mailto:info@ongunakay.com)
 - Repository: https://github.com/ongunakaycom/duobingo-ai-language-app

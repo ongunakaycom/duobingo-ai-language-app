@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,8 +10,8 @@ const publicLocalesDir = path.join(frontendDir, 'public', 'locales');
 
 const supported = ['en', 'es', 'de', 'tr'];
 
-function loadLocale(locale, baseDir = localesDir) {
-  return JSON.parse(readFileSync(path.join(baseDir, `${locale}.json`), 'utf8'));
+function loadLocale(locale) {
+  return JSON.parse(readFileSync(path.join(localesDir, `${locale}.json`), 'utf8'));
 }
 
 test('all supported locales expose the same translation keys', () => {
@@ -45,12 +45,10 @@ test('locale greetings are translated rather than copied from English', () => {
   }
 });
 
-test('public locale assets stay in sync with the source locale files', () => {
-  for (const locale of supported) {
-    assert.deepEqual(
-      loadLocale(locale, publicLocalesDir),
-      loadLocale(locale),
-      `public/locales/${locale}.json must match src/locales/${locale}.json`
-    );
-  }
+test('locales are single-sourced from src/locales', () => {
+  assert.equal(
+    existsSync(publicLocalesDir),
+    false,
+    'public/locales must not exist: locale JSON is bundled from src/locales via main.js'
+  );
 });
