@@ -306,7 +306,7 @@ cd backend
 cp .env.example .env
 # Fill in MONGO_URI, JWT_SECRET_KEY, GROQ_API_KEY, and the GMAIL_* OAuth values
 
-# Seed 6 lessons into MongoDB Atlas (DUOLINGO.lessons)
+# Seed 6 lessons into MongoDB Atlas (duobingo.lessons)
 node scripts/seed-lessons.js
 
 # Run serverless dev server
@@ -397,26 +397,26 @@ await mongoose.connect(process.env.MONGO_URI);     // database comes from /duobi
 | --------------------------- | ----- | --------------------------------------------- |
 | Max functions per deployment | 12    | 7 functions in use                            |
 | Max function duration       | 10s   | AI endpoint optimized to ~3–5s                |
-| `vercel.json`               | Not required | File-based routing (`api/**/*.js`)     |
+| `vercel.json`               | `{}` (empty) | File-based routing (`api/**/*.js`)     |
 
 ### Node.js Version
 
 Requires **Node.js 24.x** (set in `package.json` `engines`).
 
-### Removing `vercel.json`
+### `vercel.json` stays empty
 
-The `vercel.json` file is intentionally not present. Vercel auto-detects `api/**/*.js` as serverless functions. Adding `vercel.json` with `functions`/`routes` caused **"Invalid vercel.json"** errors on the current Vercel CLI.
+`backend/vercel.json` contains only `{}`. Vercel auto-detects `api/**/*.js` as serverless functions. Non-empty `functions`/`routes` blocks caused **"Invalid vercel.json"** errors on the current Vercel CLI, and static CORS headers here would override the per-handler allowlist. All CORS headers come from `api/_utils/cors.js`.
 
 ---
 
 ## 🛣️ Roadmap
 
 - [x] JWT auth (signup, login)
-- [x] MongoDB Atlas integration (DUOLINGO DB, multi-DB isolation)
+- [x] MongoDB Atlas integration (isolated `duobingo` project/database, multi-DB isolation)
 - [x] Lessons API + Progress API
 - [x] Groq AI endpoint (structured outputs, Zod guardrails)
 - [x] 6-lesson seed script
-- [ ] MongoDB Vector Search index (`vector_index` on `mistakes.embedding`)
+- [x] MongoDB Atlas Vector Search index (`vector_index` on `mistakes.embedding`, 768-dim local SHA-256 embeddings)
 - [ ] Prompt caching (Redis / Upstash)
 - [ ] LLM eval pipeline (DeepEval)
 - [ ] Rate limiting (Upstash Ratelimit)

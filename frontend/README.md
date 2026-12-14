@@ -238,8 +238,8 @@ dist/assets/index-*.js                 482.72 kB │ gzip: 156.59 kB
 
 ```bash
 # 1. Clone
-git clone https://github.com/ongunakaycom/Duobingo-is-a-Duolingo-inspired-web-application
-cd Duobingo-is-a-Duolingo-inspired-web-application
+git clone https://github.com/ongunakaycom/duobingo-ai-language-app
+cd duobingo-ai-language-app
 
 # 2. Install
 npm install

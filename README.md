@@ -3,7 +3,7 @@
 [![Security CI](https://github.com/ongunakaycom/duobingo-ai-language-app/actions/workflows/security-ci.yml/badge.svg)](https://github.com/ongunakaycom/duobingo-ai-language-app/actions/workflows/security-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-4EA94B?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)
@@ -20,7 +20,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 - **Mandatory email verification** — new signups receive a verification email sent through the **Gmail API** (OAuth `gmail.send`, lazily refreshed access tokens, per-invocation caching). Login returns `403 EMAIL_NOT_VERIFIED` until the account is confirmed.
 - **Zero-friction legacy migration** — accounts created before the verification cutover are grandfathered and flipped to verified in a one-way, idempotent migration on the first database connection. Nobody has to re-verify.
 - **Lesson & progress tracking** — lessons, XP, streaks, accuracy, and completed lessons persisted in MongoDB.
-- **Vector-based mistake memory** — similar past mistakes are retrieved with MongoDB Atlas Vector Search and injected into the AI prompt.
+- **Vector-based mistake memory** — mistakes are embedded locally with a deterministic 768-dim SHA-256 feature hash (no external embedding API) and retrieved through the MongoDB Atlas `vector_index` for prompt context.
 - **Self-built security CI** — a dependency-free secret scanner plus tests, lint, build, and `npm audit` gates on GitHub's own runners. No third-party security bots.
 - **Zero known npm vulnerabilities** — `npm audit` is clean across the workspace lockfile.
 
@@ -32,7 +32,7 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | Backend | Node.js 24, Express, Mongoose, Zod, Bcryptjs, JWT, Gmail API OAuth, Serverless-http |
 | AI | Groq API (`llama-3.3-70b-versatile`) |
 | Email | Gmail API (`gmail.send` OAuth scope) |
-| Database | MongoDB / MongoDB Atlas (Vector Search) |
+| Database | MongoDB Atlas — isolated `duobingo` project/database, Vector Search (`vector_index`) |
 | Deployment | Vercel — frontend and `backend/` from this monorepo (project `duolingo-vue-backend`) |
 | CI/CD | GitHub Actions (secret scanning, tests, lint, build, npm audit) |
 | Package manager | npm workspaces |
@@ -108,7 +108,7 @@ duobingo-monorepo/
 │   ├── scripts/                   # Seed + syntax gate
 │   ├── test/                      # Backend unit tests (node:test)
 │   ├── .env.example               # Backend environment variable template
-│   └── vercel.json                # Global CORS headers
+│   └── vercel.json                # Empty config; CORS is applied per handler
 ├── package.json                   # Workspace root
 ├── package-lock.json              # Single lockfile used by CI
 └── vercel.json                    # Frontend production build config
@@ -203,7 +203,7 @@ node scripts/seed-lessons.js
 
 ## Testing
 
-Both workspaces use Node's built-in test runner — no extra test framework required. **52 tests total (39 backend, 13 frontend), all green in CI.**
+Both workspaces use Node's built-in test runner — no extra test framework required. **58 tests total (45 backend, 13 frontend), all green in CI.**
 
 ```bash
 npm run test --workspace=backend
@@ -228,7 +228,7 @@ Ubuntu runners — entirely self-built, no third-party security services:
 |-----|---------|
 | Secret scan | Custom zero-dependency scanner blocks committed credentials (API keys, private keys, DB URIs, assigned secrets) with placeholder allowlisting |
 | Lint Frontend / Backend | ESLint and a full backend syntax gate |
-| Test Frontend / Backend | 52 unit tests across both workspaces (39 backend, 13 frontend) |
+| Test Frontend / Backend | 58 unit tests across both workspaces (45 backend, 13 frontend) |
 | Build Frontend | Vite production build |
 | Security Audit | `npm audit --omit=dev --audit-level=high` on both workspaces |
 
@@ -298,7 +298,8 @@ Authorization: Bearer <jwt>
 | `GMAIL_FROM_NAME` | Backend | No | Sender display name (defaults to `Duobingo`) |
 | `APP_VERIFY_URL` | Backend | No | Frontend verification URL (defaults to production `/#/verify-email`) |
 | `EMAIL_VERIFICATION_TTL_HOURS` | Backend | No | Verification token lifetime in hours (defaults to `24`) |
-| `EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS` | Backend | No | Resend cooldown (defaults to `60`) |
+| `EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS` | Backend | No | Resend cooldown in seconds (defaults to `60`) |
+| `ALLOWED_ORIGIN` | Backend | No | Additional comma-separated trusted origins for CORS |
 
 ## Security
 
@@ -306,7 +307,8 @@ Authorization: Bearer <jwt>
 - Verification tokens are generated with a CSPRNG, stored as SHA-256 hashes, and expire automatically (24h default).
 - JWT tokens expire after one hour.
 - Passwords are hashed with bcrypt (cost factor 10).
-- CORS is restricted to the production frontend origin.
+- CORS is restricted to trusted origins (the production frontend, optional `ALLOWED_ORIGIN` overrides, and `localhost` outside production), with `Vary: Origin` and credentials enabled.
+- GitHub security features are active: **CodeQL** code scanning, **Dependabot** weekly root package updates, and **Secret Scanning** with **Push Protection**.
 - A self-built secret scanner, unit tests, syntax gates, and `npm audit` run in CI on every push and PR.
 - Never commit `.env` files or real credentials — the scanner will catch them.
 
@@ -337,6 +339,7 @@ This project is licensed under the [MIT License](LICENSE).
 ## Contact
 
 - GitHub: [ongunakaycom](https://github.com/ongunakaycom)
+- Email: [info@ongunakay.com](mailto:info@ongunakay.com)
 - Repository: [duobingo-ai-language-app](https://github.com/ongunakaycom/duobingo-ai-language-app) — the Vue frontend and the `backend/` serverless API deploy from this monorepo.
 
 ---
