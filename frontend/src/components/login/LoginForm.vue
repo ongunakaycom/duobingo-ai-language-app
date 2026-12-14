@@ -2,16 +2,7 @@
   <form class="login-form" @submit.prevent="handleSubmit">
     <!-- Google Sign-In (both Sign In and Sign Up views) -->
     <div class="login-form__google-wrapper">
-      <button
-        type="button"
-        class="login-form__google-btn"
-        :disabled="loading || !googleClientId"
-        @click="handleGoogleSignIn"
-        aria-label="Continue with Google"
-      >
-        <i class="bi bi-google login-form__google-icon"></i>
-        <span class="login-form__google-label">Continue with Google</span>
-      </button>
+      <div ref="gisButtonContainer" class="login-form__google-btn-container"></div>
       <span v-if="!googleClientId" class="login-form__google-missing">
         Google Sign-In not configured
       </span>
@@ -149,6 +140,7 @@ const showPassword = ref(false);
 const googleClientId = ref(import.meta.env.VITE_GOOGLE_CLIENT_ID || '');
 const googleScriptLoaded = ref(false);
 const gisInitialized = ref(false);
+const gisButtonContainer = ref(null);
 const signupPrecheck = ref('');
 
 const signupPlaceholder = computed(() =>
@@ -217,12 +209,21 @@ function handleResend() {
 }
 
 /**
- * Launch Google Identity Services (GIS) one-tap / popup sign-in.
- * On success, emit the credential so the parent can POST /api/auth/google.
+ * Initialize Google Identity Services and render the native Google Sign-In button.
+ * Uses the exact GIS config schema: `client_id` (snake_case), not `clientId`.
+ * Does not use legacy One Tap `prompt()` moment callbacks.
  */
-async function handleGoogleSignIn() {
-  if (props.loading) return;
-  if (!googleClientId.value) return;
+async function initializeGoogle() {
+  if (gisInitialized.value) return;
+
+  const clientId = googleClientId.value.trim();
+  if (!clientId) {
+    console.error(
+      '[DuoBingo] VITE_GOOGLE_CLIENT_ID is empty — Google Sign-In disabled. ' +
+        'Set VITE_GOOGLE_CLIENT_ID in frontend/.env.local and the Vercel project env vars.'
+    );
+    return;
+  }
 
   await loadGoogleIdentityServices();
 
@@ -231,43 +232,44 @@ async function handleGoogleSignIn() {
     return;
   }
 
-  // Initialize GIS with the client ID — required before prompt()/retrieve()
-  // will work. Guard so it only runs once per page load.
-  if (!gisInitialized.value) {
-    try {
-      window.google.accounts.id.initialize({
-        clientId: googleClientId.value.trim(),
-        callback: (response) => {
-          if (response?.credential) {
-            onGoogleCredential(response.credential);
-          }
-        },
-      });
-      gisInitialized.value = true;
-    } catch {
-      emit('google-signin', { error: 'Google Identity Services initialization failed.' });
-      return;
-    }
+  try {
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: (response) => {
+        if (response?.credential) {
+          onGoogleCredential(response.credential);
+        }
+      },
+      use_fedcm_for_prompt: true,
+    });
+    gisInitialized.value = true;
+    renderGoogleButton();
+  } catch {
+    emit('google-signin', { error: 'Google Identity Services initialization failed.' });
   }
+}
 
-  return new Promise((resolve) => {
-    window.google.accounts.id.prompt((notification) => {
-      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        resolve();
-        return;
-      }
-      if (notification.isMissingNativeClient()) {
-        resolve();
-        return;
-      }
-      resolve();
+/**
+ * Render the native Google Sign-In button via renderButton into the container div.
+ * Called after GIS initialize() completes.
+ */
+function renderGoogleButton() {
+  if (!gisButtonContainer.value || !gisInitialized.value) return;
+  gisButtonContainer.value.innerHTML = '';
+  try {
+    window.google.accounts.id.renderButton(gisButtonContainer.value, {
+      theme: 'outline',
+      size: 'large',
+      width: '100%',
+      type: 'standard',
+      text: 'continue_with',
+      shape: 'rectangular',
+      logo_alignment: 'center',
     });
-
-    // Also attempt to retrieve a credential immediately if one is already in session.
-    window.google.accounts.id.retrieve(() => {
-      resolve();
-    });
-  });
+  } catch {
+    // renderButton failed; the container stays empty and the "not configured"
+    // fallback text will not show since googleClientId is set.
+  }
 }
 
 /**
@@ -316,6 +318,7 @@ onMounted(() => {
   if (!props.isLoginMode) {
     runSignupPrecheck(email.value);
   }
+  initializeGoogle();
 });
 
 onBeforeUnmount(() => {
@@ -359,49 +362,19 @@ onBeforeUnmount(() => {
 }
 
 /* =============================
- * Google Sign-In button
+ * Google Sign-In button (GIS renderButton container)
  * ============================= */
 .login-form__google-wrapper {
-  width: 100;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 12px);
 }
 
-.login-form__google-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3, 12px);
+.login-form__google-btn-container {
   width: 100%;
-  padding: var(--space-4, 16px);
-  background-color: #ffffff;
-  border: 1px solid var(--color-border, #ddd);
-  border-radius: var(--radius-md, 12px);
-  font-family: var(--font-family);
-  font-size: var(--font-size-base, 16px);
-  font-weight: var(--font-weight-black, 800);
-  color: var(--color-text);
-  cursor: pointer;
-  transition: background-color var(--transition-fast, 0.1s ease), border-color var(--transition-fast, 0.1s ease);
-}
-
-.login-form__google-btn:hover:not(:disabled) {
-  background-color: #f5f5f5;
-  border-color: var(--color-secondary, #1CB0F6);
-}
-
-.login-form__google-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.login-form__google-icon {
-  font-size: var(--font-size-lg, 18px);
-}
-
-.login-form__google-label {
-  letter-spacing: 0.3px;
+  display: flex;
+  justify-content: center;
 }
 
 .login-form__google-missing {
@@ -592,6 +565,12 @@ onBeforeUnmount(() => {
 
   .login-form__divider {
     margin: var(--space-2, 8px) 0;
+  }
+
+  .login-form__google-btn-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
   }
 
   :deep(.tactile-button) {

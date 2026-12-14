@@ -652,20 +652,25 @@ export default {
 
       const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
       if (!clientId) {
+        console.error(
+          '[DuoBingo] VITE_GOOGLE_CLIENT_ID is empty — Google Sign-In is not configured.'
+        );
         this.showErrorModal('Google Sign-In is not configured.');
         return;
       }
 
-      // Initialize GIS with the client ID — required before prompt()/retrieve()
+      // Initialize GIS with the client ID — required before prompt()/retrieve().
+      // Use the exact GIS config schema: `client_id` (snake_case), not `clientId`.
       if (!lessonsGisInitialized) {
         try {
           window.google.accounts.id.initialize({
-            clientId,
+            client_id: clientId,
             callback: (response) => {
               if (response?.credential) {
                 this.completeGoogleLink(response.credential);
               }
             },
+            use_fedcm_for_prompt: true,
           });
           lessonsGisInitialized = true;
         } catch {
@@ -674,8 +679,9 @@ export default {
         }
       }
 
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) return;
+      // Programmatic prompt without legacy One Tap moment callbacks
+      // (isNotDisplayed / isSkippedMoment) that break under FedCM.
+      window.google.accounts.id.prompt((_notification) => {
         window.google.accounts.id.retrieve((response) => {
           if (response?.credential) {
             this.completeGoogleLink(response.credential);
