@@ -37,6 +37,32 @@ Duobingo is a Duolingo-inspired language learning platform built as an npm-works
 | CI/CD | GitHub Actions (secret scanning, tests, lint, build, npm audit) |
 | Package manager | npm workspaces |
 
+## AI, GEO & Agent Discovery
+
+Duobingo is optimized for both traditional search engines and generative AI / answer engines (ChatGPT Search, Perplexity, Gemini, Claude) as well as autonomous coding agents:
+
+| Artifact | URL | Purpose |
+|----------|-----|---------|
+| `robots.txt` | `/robots.txt` | Allows Googlebot, Bingbot, and generative-AI crawlers (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-Web, PerplexityBot, Google-Extended, Applebot-Extended); points to the sitemap. |
+| `sitemap.xml` | `/sitemap.xml` | XML sitemap indexing the canonical root URL (`changefreq: weekly`, no hash fragments). |
+| `llms.txt` | `/llms.txt` | Concise LLM index following the [llmstxt.org](https://llmstxt.org) specification (executive summary, architecture, key links). |
+| `llms-full.txt` | `/llms-full.txt` | Comprehensive technical dossier: REST API catalog, architecture diagram, security controls, contributor workflow. |
+| `.well-known/agent.json` | `/.well-known/agent.json` | Machine-readable agent manifest: name, version, author, frontend/backend URLs, capabilities, auth modes, documentation URLs, repository URL. |
+| `index.html` | `/` | Semantic SEO `<head>` (canonical, robots, Open Graph, Twitter cards, JSON-LD `@graph` with WebSite/EducationalApplication/Person) plus a `<noscript>` fallback for non-JS crawlers. |
+| `AGENTS.md` | repo root | Authoritative coding-agent contract: monorepo map, CI gates, code invariants, and the PR-only enterprise workflow. |
+
+## Enterprise Governance & Branch Ruleset Policy
+
+The `main` branch is protected by an enterprise GitHub Repository Ruleset (`main-enterprise-protection`, defined in `scripts/github/ruleset-main.json` and enforced server-side via `scripts/github/setup-governance.sh`):
+
+- **Pull Request required** before any merge to `main` — direct pushes to `main` are forbidden.
+- **1 approving review** required, with **code-owner review required** (`.github/CODEOWNERS` names `@ongunakaycom`).
+- **Status checks must pass** (secret scan, backend, frontend) with a strict policy.
+- **Branch deletion and force pushes are blocked**; linear history is required.
+- **Only repository owner `@ongunakaycom`** can approve and merge Pull Requests into `main`. Collaborators/bots receive `push` (Write) access at most via `scripts/github/manage-contributors.sh` so they can push feature branches and open PRs, but never `admin`.
+
+All humans and AI agents must work on feature branches (`feat/`, `fix/`, `chore/`, `docs/`) branched from latest `main`, use Conventional Commits, run the local CI gates, and open a Pull Request targeting `main`.
+
 ## Architecture
 
 ```text
@@ -74,12 +100,33 @@ connection — one `$updateMany`, idempotent, zero user action required.
 ```text
 duobingo-monorepo/
 ├── .github/
+│   ├── CODEOWNERS                    # Global code owner: @ongunakaycom
+│   ├── copilot-instructions.md       # Copilot rules pointer -> AGENTS.md
+│   ├── PULL_REQUEST_TEMPLATE.md      # PR checklist
 │   └── workflows/
-│       └── security-ci.yml        # Secret scan, lint, tests, build, npm audit
+│       └── security-ci.yml           # Secret scan, lint, tests, build, npm audit
 ├── scripts/
-│   └── ci/
-│       └── scan-secrets.js        # Zero-dependency secret scanner (used by CI)
+│   ├── ci/
+│   │   └── scan-secrets.js           # Zero-dependency secret scanner (used by CI)
+│   └── github/                       # Enterprise governance automation
+│       ├── ruleset-main.json         # main Repository Ruleset payload
+│       ├── setup-governance.sh       # Repo metadata + ruleset via gh API
+│       └── manage-contributors.sh    # Collaborator permission helper
+├── AGENTS.md                         # Coding agent contract (authoritative)
+├── CONTRIBUTING.md                   # Enterprise contribution workflow
+├── CONTRIBUTORS.md                   # Recognized contributors
 ├── frontend/
+│   ├── public/                       # Static SEO/GEO assets (served by Vercel)
+│   │   ├── robots.txt
+│   │   ├── sitemap.xml
+│   │   ├── llms.txt
+│   │   ├── llms-full.txt
+│   │   ├── .well-known/agent.json
+│   │   ├── og-cover.svg
+│   │   ├── favicon.ico
+│   │   ├── manifest.json
+│   │   ├── logo192.png
+│   │   └── logo512.png
 │   ├── src/
 │   │   ├── components/            # Landing, lessons, dashboard, UI
 │   │   ├── views/                 # Route-level views (Home, VerifyEmail)
@@ -89,6 +136,7 @@ duobingo-monorepo/
 │   │   └── main.js
 │   ├── test/                      # Frontend unit tests (node:test)
 │   ├── eslint.config.js
+│   ├── index.html                 # SEO/GEO entry + JSON-LD @graph + noscript fallback
 │   └── vite.config.js
 ├── backend/                       # Vercel serverless API (project: duolingo-vue-backend)
 │   ├── api/                       # Vercel serverless handlers
@@ -206,7 +254,7 @@ node scripts/seed-lessons.js
 
 ## Testing
 
-Both workspaces use Node's built-in test runner — no extra test framework required. **52 tests total (45 backend, 7 frontend), all green in CI.**
+Both workspaces use Node's built-in test runner — no extra test framework required. **95 tests total (71 backend, 24 frontend), all green in CI.**
 
 ```bash
 npm run test --workspace=backend
@@ -221,6 +269,7 @@ Current coverage includes:
 - Groq AI evaluation client (`callGroqJSON`), strict Zod schema validation, and deterministic local embeddings
 - CORS wrapper preflight and normal request handling
 - Frontend Vercel config, auth/verification UI & router checks
+- SEO/GEO static-file verification (`index.html`, `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `/.well-known/agent.json`) and governance files (`AGENTS.md`, `.github/CODEOWNERS`, `scripts/github/ruleset-main.json`)
 
 ## CI/CD Pipeline
 
@@ -231,7 +280,7 @@ Ubuntu runners — entirely self-built, no third-party security services:
 |-----|---------|
 | Secret scan | Custom zero-dependency scanner blocks committed credentials (API keys, private keys, DB URIs, assigned secrets) with placeholder allowlisting |
 | Lint Frontend / Backend | ESLint and a full backend syntax gate |
-| Test Frontend / Backend | 58 unit tests across both workspaces (45 backend, 13 frontend) |
+| Test Frontend / Backend | 95 unit tests across both workspaces (71 backend, 24 frontend) |
 | Build Frontend | Vite production build |
 | Security Audit | `npm audit --omit=dev --audit-level=high` on both workspaces |
 

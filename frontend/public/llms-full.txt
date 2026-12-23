@@ -1,0 +1,94 @@
+# Duobingo — Full Technical Documentation (llms-full.txt)
+
+Source of truth for AI engines, coding agents, and developers citing Duobingo technical facts. Kept in sync with the repository by the maintainer.
+
+Repository: https://github.com/ongunakaycom/duobingo-ai-language-app
+Live app: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/
+Backend API: https://duolingo-vue-backend.vercel.app/api
+
+## 1. Product overview
+
+Duobingo is a Duolingo-inspired, open-source language learning platform. The user interface is in English; the learning curriculum features Spanish lessons aligned to CEFR levels. It is an npm-workspaces monorepo:
+
+- `frontend/` — Vue 3 + Vite 8 single-page application (Pinia, Vue Router with hash history, Bootstrap 5, Axios), deployed as a static SPA on Vercel.
+- `backend/` — Node.js 24 Express-style Vercel serverless API (Mongoose, Zod, Groq, Gmail API), deployed as the `duolingo-vue-backend` Vercel project.
+
+## 2. Architecture
+
+┌─────────────────────────────┐          ┌──────────────────────────────────────┐
+│  Vue 3 SPA (frontend/)      │   HTTPS  │  Vercel Serverless (backend/api/)    │
+│  duobingo-ai-language-app   ├─────────►│  duolingo-vue-backend project        │
+│  Pinia · Axios · JWT        │          │  7 handlers: auth / lessons /        │
+└─────────────────────────────┘          │  progress / ai                       │
+                                         └───────┬───────────┬─────────────────┘
+                                                 │           │
+                                       ┌─────────▼──┐  ┌─────▼─────────────┐
+                                       │ MongoDB    │  │ Groq (LLM)        │
+                                       │ Atlas      │  │ llama-3.3-70b-versatile │
+                                       │ + Vector   │  │ Gmail API (mail)  │
+                                       │ Search     │  └───────────────────┘
+                                       └────────────┘
+
+Routing: hash-based (`createWebHashHistory`). Email verification links use `/\#/verify-email` and must never be rewritten.
+
+## 3. REST API catalog (base: https://duolingo-vue-backend.vercel.app/api)
+
+| Method | Endpoint | Auth | Purpose |
+|--------|----------|------|---------|
+| POST | /auth/signup | No | Register an unverified user; sends a verification email via Gmail API |
+| POST | /auth/login | No | Authenticate a verified user; returns a JWT (1h expiry) |
+| GET/POST | /auth/verify-email | No | Verify an account using the CSPRNG verification token |
+| POST | /auth/resend-verification | No | Resend verification email (60s cooldown) |
+| POST | /auth/google | No | Sign in / sign up with a Google ID token (account merging supported) |
+| POST | /auth/link-password | JWT | Link a password to a Google-only account |
+| GET | /lessons | Optional | List lessons (`?lessonId=` returns one lesson) |
+| GET | /progress | JWT | Fetch the current user's progress (requires verified email) |
+| POST | /progress | JWT | Record XP, words, accuracy, completed lesson |
+| POST | /ai/evaluate-answer | Optional | Evaluate a learner sentence with Groq; CEFR-aligned feedback, Zod-validated |
+
+All handlers use the CORS wrapper (`backend/api/_utils/cors`). Authenticated routes use `requireAuth` (enforces `isEmailVerified`); `optionalAuth` is used for public-friendly endpoints.
+
+## 4. Authentication & security
+
+- New accounts require email verification before login (`403 EMAIL_NOT_VERIFIED`).
+- Verification tokens: 32-byte CSPRNG, stored as SHA-256 hashes, 24h TTL (configurable), 60s resend cooldown.
+- JWTs expire after 1 hour; transported via `Authorization: Bearer <jwt>`.
+- Passwords hashed with bcrypt (cost 10).
+- Google Sign-In via Google Identity Services; ID tokens verified with `google-auth-library` (audience, issuer, `email`, `email_verified`).
+- Manual signup restricted to corporate/institutional domains; free webmail and disposable domains are rejected.
+- Legacy accounts (pre-cutover) are grandfathered to verified status on first DB connection (idempotent migration).
+- CORS is restricted to trusted origins (production frontend, optional `ALLOWED_ORIGIN`, localhost outside production) with `Vary: Origin` and credentials enabled.
+- CI runs a zero-dependency secret scanner (`scripts/ci/scan-secrets.js`), ESLint/backend syntax gate, `node:test` suites, Vite production build, and `npm audit --omit=dev --audit-level=high` (zero high+ vulnerabilities).
+- Never commit `.env` files or real credentials.
+
+## 5. SEO / GEO / agent discovery
+
+- `https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/robots.txt` — allows Googlebot, Bingbot, and generative-AI crawlers (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-Web, PerplexityBot, Google-Extended, Applebot-Extended); points to the sitemap.
+- `.../sitemap.xml` — XML sitemap indexing the canonical root URL (`changefreq: weekly`, no hash fragments).
+- `.../llms.txt` — concise LLM index following the llmstxt.org specification.
+- `.../llms-full.txt` — this comprehensive technical dossier.
+- `.../.well-known/agent.json` — machine-readable agent manifest (name, version, author, frontend/backend URLs, capabilities, auth modes, documentation URLs, repository URL).
+- `frontend/index.html` — semantic HTML `<head>` with canonical URL, robots meta, Open Graph, Twitter cards, JSON-LD `@graph` (WebSite, EducationalApplication, Person), and a `<noscript>` fallback for non-JS crawlers.
+
+## 6. Contributor workflow (enterprise governance)
+
+- `main` is protected by an enterprise Repository Ruleset (`main-enterprise-protection`): PR required, 1 approving review, code-owner review required (`@ongunakaycom` via `.github/CODEOWNERS`), status checks must pass, branch deletion and force pushes blocked.
+- Work on feature branches (`feat/`, `fix/`, `chore/`, `docs/`) branched from latest `main`; use Conventional Commits.
+- Only repository owner `@ongunakaycom` merges Pull Requests into `main`.
+- Local pre-PR verification:
+  ```bash
+  npm ci
+  node scripts/ci/scan-secrets.js
+  npm run lint --workspace=frontend
+  npm run lint --workspace=backend
+  npm run test --workspace=frontend
+  npm run test --workspace=backend
+  npm run build --workspace=frontend
+  npm audit --omit=dev --audit-level=high
+  ```
+
+## 7. Contact
+
+- GitHub: https://github.com/ongunakaycom (@ongunakaycom)
+- Email: info@ongunakay.com
+- Repository: https://github.com/ongunakaycom/duobingo-ai-language-app

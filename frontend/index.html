@@ -4,7 +4,75 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Duobingo — Language Learning</title>
+
+    <!-- SEO: robots + canonical -->
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link
+      rel="canonical"
+      href="https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/"
+    />
+
+    <title>Duobingo — AI-Powered Spanish &amp; Language Learning App</title>
+
+    <meta
+      name="description"
+      content="Learn Spanish with Duobingo, an AI-powered language learning platform featuring Groq Llama 3.3 CEFR grammar feedback, vector mistake memory, XP streaks, and interactive lessons."
+    />
+    <meta name="theme-color" content="#58CC02" />
+
+    <!-- Agent / LLM discovery -->
+    <link
+      rel="alternate"
+      type="text/plain"
+      title="LLM Summary"
+      href="/llms.txt"
+    />
+    <link
+      rel="alternate"
+      type="text/plain"
+      title="LLM Full Documentation"
+      href="/llms-full.txt"
+    />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Duobingo" />
+    <meta
+      property="og:title"
+      content="Duobingo — AI-Powered Spanish &amp; Language Learning App"
+    />
+    <meta
+      property="og:description"
+      content="Learn Spanish with Duobingo, an AI-powered language learning platform featuring Groq Llama 3.3 CEFR grammar feedback, vector mistake memory, XP streaks, and interactive lessons."
+    />
+    <meta
+      property="og:url"
+      content="https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/"
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:image"
+      content="https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/og-cover.svg"
+    />
+    <meta property="og:image:type" content="image/svg+xml" />
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Duobingo — AI-Powered Spanish &amp; Language Learning App"
+    />
+    <meta
+      name="twitter:description"
+      content="Learn Spanish with Duobingo, an AI-powered language learning platform featuring Groq Llama 3.3 CEFR grammar feedback, vector mistake memory, XP streaks, and interactive lessons."
+    />
+    <meta
+      name="twitter:image"
+      content="https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/og-cover.svg"
+    />
 
     <!-- Google Fonts: Plus Jakarta Sans (Duolingo-inspired) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,22 +82,111 @@
       rel="stylesheet"
     />
 
-    <!-- Meta -->
-    <meta
-      name="description"
-      content="Duobingo — AI-native language learning platform powered by Gemini, MongoDB Atlas Vector Search, and Vercel Edge."
-    />
-    <meta name="theme-color" content="#58CC02" />
-
-    <!-- Open Graph -->
-    <meta property="og:title" content="Duobingo — Language Learning" />
-    <meta
-      property="og:description"
-      content="Learn languages with AI-powered grammar feedback and gamified lessons."
-    />
-    <meta property="og:type" content="website" />
+    <!-- JSON-LD structured data (@graph) for search engines & AI agents -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Duobingo",
+          "url": "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/",
+          "inLanguage": "en"
+        },
+        {
+          "@type": "EducationalApplication",
+          "name": "Duobingo",
+          "applicationCategory": "EducationalApplication",
+          "operatingSystem": "Web",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "CEFR-aligned AI grammar evaluation via Groq Llama 3.3 70B",
+            "Deterministic 768-dim vector mistake memory on MongoDB Atlas",
+            "Gamified Spanish lessons with XP, streaks, and accuracy tracking",
+            "Google OAuth and corporate-verified authentication"
+          ],
+          "codeRepository": "https://github.com/ongunakaycom/duobingo-ai-language-app"
+        },
+        {
+          "@type": "Person",
+          "name": "Ongun Akay",
+          "url": "https://github.com/ongunakaycom",
+          "roleName": "Creator & Principal Architect"
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
+    <!-- Semantic noscript fallback for non-JS crawlers and agents -->
+    <noscript>
+      <h1>Duobingo — AI-Powered Spanish &amp; Language Learning App</h1>
+      <p>
+        Duobingo is an open-source, AI-native language learning platform for
+        learning Spanish. It pairs a Vue 3 single-page application with a
+        Node.js 24 serverless backend on Vercel, backed by MongoDB Atlas.
+      </p>
+      <h2>Features</h2>
+      <ul>
+        <li>
+          CEFR-aligned AI grammar evaluation via Groq
+          (llama-3.3-70b-versatile), validated with strict Zod schemas.
+        </li>
+        <li>
+          Deterministic 768-dimensional vector mistake memory (local SHA-256
+          feature hash) retrieved through MongoDB Atlas Vector Search.
+        </li>
+        <li>
+          Gamified Spanish lessons with XP, streaks, and accuracy tracking.
+        </li>
+        <li>
+          Google OAuth sign-in and corporate-verified email/password
+          authentication with mandatory email verification.
+        </li>
+      </ul>
+      <h2>Spanish curriculum</h2>
+      <p>
+        CEFR-aligned Spanish lessons covering greetings, grammar, vocabulary,
+        listening, and speaking practice, with per-lesson progress persisted per
+        user.
+      </p>
+      <h2>Live API</h2>
+      <p>
+        Backend base URL:
+        <code>https://duolingo-vue-backend.vercel.app/api</code>. Public
+        endpoints include <code>GET /api/lessons</code> and
+        <code>POST /api/ai/evaluate-answer</code>. Protected endpoints
+        (progress) require a JWT Bearer token after email verification.
+      </p>
+      <h2>Source code &amp; documentation</h2>
+      <ul>
+        <li>
+          <a
+            href="https://github.com/ongunakaycom/duobingo-ai-language-app"
+            >GitHub repository</a
+          >
+        </li>
+        <li><a href="/llms.txt">LLM summary (/llms.txt)</a></li>
+        <li>
+          <a href="/llms-full.txt">Full LLM documentation (/llms-full.txt)</a>
+        </li>
+        <li>
+          <a href="/.well-known/agent.json"
+            >Agent manifest (/.well-known/agent.json)</a
+          >
+        </li>
+      </ul>
+      <p>
+        Email verification links use the hash route
+        <code>/#/verify-email</code> and keep working without JavaScript
+        enabled for the verification page mount.
+      </p>
+    </noscript>
+
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

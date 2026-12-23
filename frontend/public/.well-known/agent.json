@@ -1,0 +1,32 @@
+{
+  "name": "Duobingo",
+  "version": "1.0.0",
+  "description": "AI-powered language learning platform (Spanish): Vue 3 SPA + Node.js 24 serverless API on Vercel",
+  "author": "Ongun Akay",
+  "author_url": "https://github.com/ongunakaycom",
+  "production_frontend_url": "https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/",
+  "backend_api_base_url": "https://duolingo-vue-backend.vercel.app/api",
+  "capabilities": {
+    "public_read": [
+      "/api/lessons",
+      "/api/ai/evaluate-answer"
+    ],
+    "authenticated": [
+      "/api/progress"
+    ]
+  },
+  "authentication": [
+    "JWT Bearer",
+    "Google OAuth",
+    "Corporate Email Verification"
+  ],
+  "documentation": {
+    "llms": "/llms.txt",
+    "llms_full": "/llms-full.txt",
+    "sitemap": "/sitemap.xml",
+    "robots": "/robots.txt",
+    "github": "https://github.com/ongunakaycom/duobingo-ai-language-app"
+  },
+  "repository": "https://github.com/ongunakaycom/duobingo-ai-language-app",
+  "hash_route_notice": "Email verification links use /#/verify-email (hash routing preserved)"
+}
