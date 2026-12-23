@@ -1,3 +1,40 @@
-# https://www.robotstxt.org/robotstxt.html
+# Duobingo robots.txt
+# Production: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/
+
+# Public search engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Generative AI / answer engine crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# All other crawlers
 User-agent: *
-Disallow:
+Allow: /
+
+Sitemap: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/sitemap.xml

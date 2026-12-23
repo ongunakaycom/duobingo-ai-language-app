@@ -1,0 +1,21 @@
+# Duobingo — AI-Powered Language Learning Platform
+
+> Open-source Vue 3 + Node.js 24 serverless language learning app by Ongun Akay (@ongunakaycom). Learn Spanish with CEFR-aligned AI grammar feedback via Groq Llama 3.3, a deterministic 768-dim vector mistake memory on MongoDB Atlas, gamified XP/streak lessons, and Google OAuth plus corporate email verification. Live at https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/
+
+## Architecture & Technical Highlights
+
+- **Frontend:** Vue 3, Vite 8, Pinia, Vue Router (hash history, `/\#/verify-email` compatible), Bootstrap 5, Axios. Static SPA deployed on Vercel.
+- **Backend:** Node.js 24, Express-style Vercel serverless handlers, Mongoose + MongoDB Atlas, Zod validation, Groq API (`llama-3.3-70b-versatile`), Gmail API OAuth for verification email.
+- **AI:** CEFR-aligned grammar evaluation with strict Zod schemas; local deterministic 768-dim SHA-256 mistake embeddings retrieved via MongoDB Atlas Vector Search (`vector_index`).
+- **Auth:** JWT Bearer (1h expiry), Google OAuth (Google Identity Services), mandatory email verification via Gmail API (CSPRNG token, SHA-256 hash, 24h TTL). Corporate email policy for manual signup.
+- **Security:** CORS wrapper on every handler, `requireAuth` (enforces `isEmailVerified`) / `optionalAuth` middleware, zero-dependency secret-scanning CI (`scripts/ci/scan-secrets.js`), `npm audit` clean at high level, no committed `.env` files.
+
+## Key Links
+
+- Live App: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/
+- Backend API: https://duolingo-vue-backend.vercel.app/api
+- Full LLM Context: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/llms-full.txt
+- Agent Manifest: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/.well-known/agent.json
+- Sitemap: https://duobingo-is-a-duolingo-inspired-web-application.vercel.app/sitemap.xml
+- GitHub Repository: https://github.com/ongunakaycom/duobingo-ai-language-app
+- Author: https://github.com/ongunakaycom (@ongunakaycom)
